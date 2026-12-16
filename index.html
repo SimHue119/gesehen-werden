@@ -3,7 +3,7 @@
      KI-unterstützt erstellt mit Claude (Anthropic), 16.12.2026. Entwurf.
      Fragen 5–7: deutsche Fassung des TiA-Fragebogens (M. Körber, TU München), Items 5, 12, 18.
      Technikaffinität: ATI-S, deutsche Kurzskala (Wessel, Attig, Franke 2019; ati-scale.org, Fassung 2022-02-25).
-     Aufruf je Durchgang: index.html?w=W1 (QR-Code). Die Teilnehmenden wählen einen Spitznamen. -->
+     Ein Link für alle Termine. Die Teilnehmenden wählen einen Spitznamen und mögliche Wunschtermine. -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -47,20 +47,12 @@
 <!-- Start -->
 <section id="start">
   <h1>Hallo!</h1>
-  <p>Gleich begegnest du einem kleinen Lieferroboter. Vorher ein paar kurze Fragen zu dir. Das dauert etwa 3 Minuten.</p>
+  <p>Im Workshop begegnest du einem kleinen Lieferroboter. Vorher ein paar kurze Fragen zu dir. Das dauert etwa 3 Minuten.</p>
   <p>Dein echter Name steht nirgends. Es gibt kein Richtig oder Falsch.</p>
   <fieldset id="idSet">
     <legend>Denk dir einen Spitznamen aus</legend>
-    <p class="mut">Nicht deinen echten Namen. Merk ihn dir gut, du wirst gleich danach gefragt.</p>
+    <p class="mut">Nicht deinen echten Namen. Merk ihn dir gut, du wirst beim Workshop danach gefragt.</p>
     <input type="text" id="idField" maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Spitzname">
-  </fieldset>
-  <fieldset id="dgSet" hidden>
-    <legend>Termin</legend>
-    <div class="opts">
-      <label><input type="radio" name="dg" value="W1">18.12.</label>
-      <label><input type="radio" name="dg" value="W2">31.12.</label>
-      <label><input type="radio" name="dg" value="W3">08.01.</label>
-    </div>
   </fieldset>
   <fieldset id="ok">
     <label class="check"><input type="checkbox" id="consent"> Ich mache freiwillig mit und weiß, dass ich jederzeit aufhören kann.</label>
@@ -151,6 +143,31 @@
   <p class="mut">„Technische Systeme“ sind Apps und Programme, aber auch ganze Geräte wie Handy, Computer oder Fernseher.</p>
   <div id="ati"></div>
 
+  <h2>Termin</h2>
+  <fieldset data-q="wunschtermin"><legend>An welchen Tagen könntest du zum Workshop kommen? (mehrere möglich)</legend>
+    <div class="opts">
+      <label style="flex-basis:100%"><input type="checkbox" name="wunschtermin" value="heute">Ich bin heute schon beim Workshop</label>
+      <label><input type="checkbox" name="wunschtermin" value="2026-12-24">Do 24.12.</label>
+      <label><input type="checkbox" name="wunschtermin" value="2026-12-25">Fr 25.12.</label>
+      <label><input type="checkbox" name="wunschtermin" value="2026-12-26">Sa 26.12.</label>
+      <label><input type="checkbox" name="wunschtermin" value="2026-12-27">So 27.12.</label>
+      <label><input type="checkbox" name="wunschtermin" value="2026-12-28">Mo 28.12.</label>
+      <label><input type="checkbox" name="wunschtermin" value="2026-12-29">Di 29.12.</label>
+      <label><input type="checkbox" name="wunschtermin" value="2026-12-30">Mi 30.12.</label>
+      <label><input type="checkbox" name="wunschtermin" value="2026-12-31">Do 31.12.</label>
+      <label><input type="checkbox" name="wunschtermin" value="2027-01-01">Fr 01.01.</label>
+      <label><input type="checkbox" name="wunschtermin" value="2027-01-02">Sa 02.01.</label>
+      <label><input type="checkbox" name="wunschtermin" value="2027-01-03">So 03.01.</label>
+      <label><input type="checkbox" name="wunschtermin" value="2027-01-04">Mo 04.01.</label>
+      <label><input type="checkbox" name="wunschtermin" value="2027-01-05">Di 05.01.</label>
+      <label style="flex-basis:100%"><input type="checkbox" name="wunschtermin" value="keiner">Keiner dieser Tage passt</label>
+    </div>
+  </fieldset>
+  <fieldset data-q="kontakt" id="kontaktSet" hidden><legend>Wie kann ich dich zum Termin einladen?</legend>
+    <p class="mut">Vorname, Handynummer oder WhatsApp-Name. Wird nur für die Einladung genutzt und danach gelöscht.</p>
+    <input type="text" name="kontakt" maxlength="60" autocomplete="off" aria-label="Kontakt für die Einladung">
+  </fieldset>
+
   <fieldset data-q="sehen"><legend>Kannst du heute gut sehen? (mit Brille, wenn du eine brauchst)</legend>
     <div class="opts">
       <label><input type="radio" name="sehen" value="ja">Ja</label>
@@ -175,7 +192,8 @@
 <section id="done" hidden>
   <h1>Danke, du bist fertig!</h1>
   <p>Dein Spitzname: <span class="idbox" id="doneName"></span></p>
-  <p>Warte jetzt, bis du aufgerufen wirst. Erzähl den anderen bitte nichts über die Fragen.</p>
+  <p id="doneToday">Warte jetzt, bis du aufgerufen wirst. Erzähl den anderen bitte nichts über die Fragen.</p>
+  <p id="doneLater" hidden>Ich melde mich, sobald ein Termin feststeht. Merk dir deinen Spitznamen, und erzähl bitte niemandem von den Fragen.</p>
   <button type="button" class="sec" id="other" style="margin-top:40px">Andere Person an diesem Handy</button>
 </section>
 
@@ -233,28 +251,25 @@ async function api(body) {
   return (await fetch(WEBAPP_URL, { method:"POST", body: JSON.stringify(body) })).json();
 }
 
-// Durchgang aus dem QR-Code (?w=W1), sonst auswählen
-const urlW = String(new URLSearchParams(location.search).get("w") || "").toUpperCase();
-let durchgang = /^W[1-9]$/.test(urlW) ? urlW : "";
-if (!durchgang) $("#dgSet").hidden = false;
+const durchgang = "";   // ein Link für alle Termine; der Termin steht beim iPad
 let id = "";
 
+function doneText(r) { const today = String(r.wunschtermin || "").split("|").includes("heute"); $("#doneToday").hidden = !today; $("#doneLater").hidden = today; }
 // Schon gesendet oder noch offen auf diesem Handy?
 let pending = null;
 const saved = store.get();
 if (saved) {
   pending = saved;
-  if (saved.gesendet) { $("#doneName").textContent = saved.id; show("done"); } else show("fail");
+  if (saved.gesendet) { $("#doneName").textContent = saved.id; doneText(saved); show("done"); } else show("fail");
 }
 
 $("#go").onclick = async () => {
   id = cleanName($("#idField").value);
-  if (!durchgang) durchgang = (document.querySelector('input[name="dg"]:checked') || {}).value || "";
-  const msg = !nameOk(id) ? NAME_MSG : !durchgang ? "Bitte den Termin wählen." : !$("#consent").checked ? "Bitte zuerst das Kästchen ankreuzen." : "";
+  const msg = !nameOk(id) ? NAME_MSG : !$("#consent").checked ? "Bitte zuerst das Kästchen ankreuzen." : "";
   $("#idSet").classList.toggle("missing", !nameOk(id));
   $("#ok").classList.toggle("missing", !$("#consent").checked);
   $("#errStart").textContent = msg;
-  if (msg) { if (!/^W[1-9]$/.test(urlW)) durchgang = ""; return; }
+  if (msg) return;
   $("#go").disabled = true;
   try {   // vorab prüfen, ob der Name frei ist; ohne Netz einfach weiter
     const res = await api({ art:"frei", durchgang, id });
@@ -272,6 +287,13 @@ $("#q").addEventListener("input", e => {
 // „Noch mit keinem“ schließt die anderen aus
 $("#q").addEventListener("change", e => {
   const fs = e.target.closest("fieldset"); if (fs) fs.classList.remove("missing");
+  if (e.target.name === "wunschtermin") {
+    const boxes = [...document.querySelectorAll('input[name="wunschtermin"]')], solo = ["heute", "keiner"];
+    if (e.target.checked) boxes.forEach(b => { if (b !== e.target && (solo.includes(e.target.value) || solo.includes(b.value))) b.checked = false; });
+    const dates = boxes.some(b => b.checked && !solo.includes(b.value));
+    $("#kontaktSet").hidden = !dates;
+    return;
+  }
   if (e.target.name !== "roboter") return;
   const boxes = [...document.querySelectorAll('input[name="roboter"]')];
   if (e.target.value === "keine" && e.target.checked) boxes.forEach(b => { if (b.value !== "keine") b.checked = false; });
@@ -296,6 +318,7 @@ $("#q").addEventListener("submit", e => {
               id, durchgang, zeit:new Date().toISOString(), zustimmung:"ja" };
   for (const k of new Set(data.keys())) r[k] = data.getAll(k).map(v => String(v).trim()).filter(Boolean).join("|");
   if ($("#fsSet").hidden) r.fuehrerschein = "";
+  if ($("#kontaktSet").hidden) r.kontakt = "";
   pending = r; store.set(r);
   send();
 });
@@ -308,7 +331,7 @@ async function send() {
     if (!res.ok && res.error === "vergeben") { $("#takenName").textContent = pending.id; $("#newName").value = ""; show("taken"); return; }
     if (!res.ok) throw new Error(res.error);
     pending.gesendet = new Date().toISOString(); store.set(pending);
-    $("#doneName").textContent = pending.id; show("done");
+    $("#doneName").textContent = pending.id; doneText(pending); show("done");
   } catch (err) { show("fail"); }
   finally { $("#send").disabled = false; $("#retry").disabled = false; $("#sendNew").disabled = false; }
 }

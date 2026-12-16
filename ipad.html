@@ -63,7 +63,7 @@
   <h1>Workshop – nur für Simon</h1>
   <div class="row" style="align-items:center">
     <span class="status" id="syncState" style="flex:1 1 auto">–</span>
-    <label style="flex:0 0 auto;margin:0">Durchgang <select id="dg" style="width:auto"><option>W1</option><option>W2</option><option>W3</option></select></label>
+    <label style="flex:0 0 auto;margin:0">Termin <input type="date" id="dg" style="width:auto"></label>
   </div>
   <nav class="tabs">
     <button type="button" data-tab="st1" class="on">Station 1</button>
@@ -228,7 +228,7 @@ const cleanName = s => String(s || "").trim().replace(/\s+/g, " ");
 const norm = s => cleanName(s).toLowerCase();
 const same = (a, b) => norm(a) === norm(b);
 const DG = () => $("#dg").value;
-const people = () => get(LS.ppl, []).filter(p => p.durchgang === DG());
+const people = () => get(LS.ppl, []);
 const extraIds = new Set();
 function knownIds() {
   const m = new Map();
@@ -238,11 +238,19 @@ function knownIds() {
   extraIds.forEach(add);
   return [...m.values()].sort((a, b) => norm(a) < norm(b) ? -1 : 1);
 }
+// Station 3: nur wer heute schon an Station 1 war, plus von Hand hinzugefügte
+function todayIds() {
+  const m = new Map(), add = x => { if (x && !m.has(norm(x))) m.set(norm(x), cleanName(x)); };
+  recs().filter(r => r.durchgang === DG()).forEach(r => { add(r.id); if (r.gruppe) r.gruppe.split("|").forEach(add); });
+  extraIds.forEach(add);
+  return [...m.values()].sort((a, b) => norm(a) < norm(b) ? -1 : 1);
+}
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 
 // ---------- Verbindung ----------
-let S = get(LS.set, { url:"", key:"", dg:"W1" });
-$("#dg").value = S.dg || "W1";
+let S = get(LS.set, { url:"", key:"" });
+const today = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; };
+$("#dg").value = today();
 let lastErr = "", syncing = false;
 async function call(body) {
   const r = await fetch(S.url, { method:"POST", body: JSON.stringify(body) });   // text/plain: keine CORS-Vorabfrage
@@ -279,7 +287,7 @@ async function loadPeople() {
   $("#listInfo").textContent = "Lade …";
   try {
     const res = await call({ art:"liste", key:S.key });
-    if (res.ok) { put(LS.ppl, res.personen || []); $("#listInfo").textContent = `${people().length} Spitznamen für ${DG()} · ${new Date().toLocaleTimeString("de-DE")}`; }
+    if (res.ok) { put(LS.ppl, res.personen || []); $("#listInfo").textContent = `${people().length} Spitznamen im Vorab-Fragebogen · ${new Date().toLocaleTimeString("de-DE")}`; }
     else $("#listInfo").textContent = "Tabelle meldet: " + res.error;
   } catch (e) { $("#listInfo").textContent = "Offline – zeige die zuletzt geladene Liste."; }
   renderPick(); renderGroup();
@@ -289,7 +297,7 @@ async function loadPeople() {
 let cur = "";          // gewählte ID
 let armed = "";        // Warnung, die ein zweites Tippen braucht
 let started = "";
-const rides = id => recs().filter(r => r.art === "fahrt" && r.durchgang === DG() && same(r.id, id));
+const rides = id => recs().filter(r => r.art === "fahrt" && same(r.id, id));
 function ridesDone(id) { return new Set(rides(id).map(r => String(r.fahrt))); }
 function serverCount(id) { const p = people().find(x => same(x.id, id)); return p ? Number(p.fahrten) || 0 : 0; }
 function nextRide(id) {
@@ -303,7 +311,7 @@ function reihe(id) {
   const mine = rides(id).find(r => r.reihe !== undefined && r.reihe !== "");
   if (mine) return Number(mine.reihe);
   const firsts = new Map();
-  recs().filter(r => r.art === "fahrt" && r.durchgang === DG()).forEach(r => { if (!firsts.has(norm(r.id))) firsts.set(norm(r.id), r); });
+  recs().filter(r => r.art === "fahrt").forEach(r => { if (!firsts.has(norm(r.id))) firsts.set(norm(r.id), r); });
   return firsts.size % 4;
 }
 const planned = () => ORDER[reihe(cur)][Number($("#ride").value) - 1];
@@ -340,7 +348,7 @@ $("#manual").addEventListener("input", () => {
   const n = cleanName($("#manual").value), hit = people().find(p => same(p.id, n));
   choose(hit ? hit.id : n);
 });
-$("#dg").addEventListener("change", () => { S.dg = DG(); put(LS.set, S); cur = ""; $("#pick").value = ""; $("#manual").value = ""; group = []; renderPick(); refresh1(); renderGroup(); });
+$("#dg").addEventListener("change", () => { if (!DG()) $("#dg").value = today(); cur = ""; $("#pick").value = ""; $("#manual").value = ""; group = []; renderPick(); refresh1(); renderGroup(); });
 $("#ride").addEventListener("change", () => { if (cur) $("#cond").value = planned(); refresh1(); });
 $("#cond").addEventListener("change", refresh1);
 ["#video", "#notiz"].forEach(s => $(s).addEventListener("input", () => { armed = ""; $("#startPost").className = ""; $("#startPost").textContent = "Bogen öffnen und übergeben"; }));
@@ -398,8 +406,8 @@ $("#task3").innerHTML = TASKS.map(([v, l]) => `<label><input type="radio" name="
 $("#erk3").innerHTML = ERK.map(([v, l]) => `<label><input type="radio" name="erk3" value="${v}">${l}</label>`).join("");
 const groupKey = () => [...group].sort((a, b) => norm(a) < norm(b) ? -1 : 1).join("|");
 function renderGroup() {
-  $("#groupPick").innerHTML = knownIds().map(id => `<button type="button" data-id="${esc(id)}" class="${group.includes(id) ? "on" : ""}">${esc(id)}</button>`).join("")
-    || '<span class="mut">Noch keine Spitznamen. Liste laden oder von Hand hinzufügen.</span>';
+  $("#groupPick").innerHTML = todayIds().map(id => `<button type="button" data-id="${esc(id)}" class="${group.includes(id) ? "on" : ""}">${esc(id)}</button>`).join("")
+    || '<span class="mut">Heute war noch niemand an Station 1. Spitznamen von Hand hinzufügen.</span>';
   const opts = '<option value="">–</option>' + group.map(id => `<option value="${esc(id)}">${esc(id)}</option>`).join("");
   ["#steuert", "#begegnet"].forEach(s => { const k = $(s).value; $(s).innerHTML = opts; if (group.includes(k)) $(s).value = k; });
   const mine = recs().filter(r => r.art === "station3" && r.durchgang === DG() && r.gruppe === groupKey());
@@ -440,8 +448,8 @@ $("#save3").onclick = () => {
 // ---------- Für die Kamera ----------
 function klappe(lines) { $("#klappeText").innerHTML = lines.map(esc).join("<br>"); $("#klappe").hidden = false; }
 $("#klappe").onclick = () => { $("#klappe").hidden = true; };
-$("#klappe1").onclick = () => klappe([cur || "?", `${DG()} · Fahrt ${$("#ride").value}`, $("#video").value.trim() || "Clip ?"]);
-$("#klappe3").onclick = () => klappe([group.join(" · ") || "?", `${DG()} · Station 3 · Aufgabe ${$("#nr3").textContent}`, $("#video3").value.trim() || "Clip ?"]);
+$("#klappe1").onclick = () => klappe([cur || "?", `${DG().split("-").reverse().join(".")} · Fahrt ${$("#ride").value}`, $("#video").value.trim() || "Clip ?"]);
+$("#klappe3").onclick = () => klappe([group.join(" · ") || "?", `${DG().split("-").reverse().join(".")} · Station 3 · Aufgabe ${$("#nr3").textContent}`, $("#video3").value.trim() || "Clip ?"]);
 
 // ---------- Daten ----------
 function csv(rows, cols) {
@@ -466,12 +474,12 @@ $("#wipeSent").onclick = () => {
 };
 $("#url").value = S.url; $("#key").value = S.key;
 $("#saveSet").onclick = async () => {
-  S = { url:$("#url").value.trim(), key:$("#key").value, dg:DG() }; put(LS.set, S);
+  S = { url:$("#url").value.trim(), key:$("#key").value }; put(LS.set, S);
   if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(S.url)) { $("#testRes").textContent = "Adresse sieht nicht wie eine Web-App-Adresse aus (…/exec)."; return; }
   $("#testRes").textContent = "Teste …";
   try {
     const res = await call({ art:"liste", key:S.key });
-    $("#testRes").textContent = res.ok ? `Verbindung steht. ${res.personen.length} Spitznamen im Vorab-Fragebogen (alle Durchgänge).` : "Tabelle meldet: " + res.error;
+    $("#testRes").textContent = res.ok ? `Verbindung steht. ${res.personen.length} Spitznamen im Vorab-Fragebogen.` : "Tabelle meldet: " + res.error;
     if (res.ok) { put(LS.ppl, res.personen); renderPick(); renderGroup(); sync(); }
   } catch (e) { $("#testRes").textContent = "Keine Antwort. Adresse, Internet und Bereitstellung prüfen."; }
 };
