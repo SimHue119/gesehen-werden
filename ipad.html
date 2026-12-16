@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<!-- Gesehen werden – Workshop-Bogen für das iPad (Station 1 und 3).
+     KI-unterstützt erstellt mit Claude (Anthropic), 16.12.2026. Entwurf.
+     Items 1–6: deutsche Fassung des TiA-Fragebogens (M. Körber, TU München).
+     Daten: Google-Tabelle über Apps Script (siehe LIESMICH.md). Ohne Netz bleiben sie
+     auf dem iPad und werden später gesendet. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Gesehen werden – Workshop</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#161616; --mut:#666; --line:#d8d8d4; --acc:#1f4fd1; --ok:#1a7f37; --bad:#b00020; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:18px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:780px; margin:0 auto; padding:20px 18px 60px; }
+  h1 { font-size:26px; margin:0 0 6px; }
+  p { margin:6px 0 12px; }
+  label { display:block; margin:8px 0 4px; }
+  .mut { color:var(--mut); font-size:15px; }
+  fieldset { background:var(--card); border:1px solid var(--line); border-radius:12px; margin:0 0 14px; padding:14px 16px; }
+  legend { font-weight:600; padding:0; float:left; width:100%; margin-bottom:6px; }
+  legend + * { clear:both; }
+  .opts { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+  .opts label { margin:0; flex:1 1 110px; border:1px solid var(--line); border-radius:10px; padding:10px; text-align:center; cursor:pointer; font-size:16px; }
+  .opts input { position:absolute; opacity:0; }
+  .opts label:has(input:checked) { border-color:var(--acc); background:var(--acc); color:#fff; }
+  .opts label:has(input:focus-visible) { outline:3px solid #f5a623; }
+  input[type=text], input[type=url], input[type=password], input[type=number], select, textarea { font:inherit; width:100%; padding:10px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  textarea { min-height:80px; }
+  button { font:inherit; padding:12px 20px; border-radius:10px; border:1px solid var(--acc); background:var(--acc); color:#fff; cursor:pointer; margin:4px 4px 4px 0; }
+  button.sec { background:#fff; color:var(--acc); }
+  button.warn { background:#fff; color:var(--bad); border-color:var(--bad); }
+  button.armed { background:#f5a623; border-color:#f5a623; color:#000; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; }
+  .row > * { flex:1 1 160px; }
+  .err { color:var(--bad); font-weight:600; min-height:1.2em; }
+  .missing { border-color:var(--bad); border-width:2px; }
+  [hidden] { display:none !important; }
+  fieldset::after { content:""; display:block; clear:both; }
+  .hint { background:#fff8e1; border:1px solid #f0d58c; border-radius:10px; padding:10px 14px; font-size:17px; }
+  .big { font-size:22px; font-weight:700; }
+  #klappe[hidden] { display:none !important; }
+  .tabs { display:flex; gap:6px; margin:10px 0 14px; }
+  .tabs button { flex:1; background:#fff; color:var(--acc); }
+  .tabs button.on { background:var(--acc); color:#fff; }
+  .status { font-size:15px; padding:6px 10px; border-radius:8px; background:#eee; display:inline-block; }
+  .status.ok { background:#e6f4ea; color:var(--ok); }
+  .status.wait { background:#fff3cd; color:#7a5a00; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chips button { margin:0; padding:8px 14px; background:#fff; color:var(--ink); border-color:var(--line); }
+  .chips button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  td, th { border-bottom:1px solid var(--line); padding:6px 4px; text-align:left; }
+</style>
+</head>
+<body>
+<main>
+
+<!-- ============ Ansicht für Simon ============ -->
+<section id="setup">
+  <h1>Workshop – nur für Simon</h1>
+  <div class="row" style="align-items:center">
+    <span class="status" id="syncState" style="flex:1 1 auto">–</span>
+    <label style="flex:0 0 auto;margin:0">Durchgang <select id="dg" style="width:auto"><option>W1</option><option>W2</option><option>W3</option></select></label>
+  </div>
+  <nav class="tabs">
+    <button type="button" data-tab="st1" class="on">Station 1</button>
+    <button type="button" data-tab="st3">Station 3</button>
+    <button type="button" data-tab="daten">Daten</button>
+  </nav>
+
+  <!-- Station 1 -->
+  <div id="tab-st1">
+    <fieldset>
+      <legend>Person</legend>
+      <label for="pick">Spitzname aus dem Vorab-Fragebogen</label>
+      <div class="row">
+        <select id="pick"><option value="">– auswählen –</option></select>
+        <button type="button" class="sec" id="reload" style="flex:0 0 auto">Liste laden</button>
+      </div>
+      <p class="mut" id="listInfo"></p>
+      <label for="manual">oder Spitzname von Hand</label>
+      <input type="text" id="manual" placeholder="Spitzname" autocomplete="off" autocorrect="off" spellcheck="false">
+      <p>Gewählt: <span class="big" id="idShow">–</span> <span class="mut" id="doneRides"></span></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Fahrt</legend>
+      <div class="row">
+        <div><label for="ride">Fahrt</label><select id="ride"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+        <div><label for="cond">Bedingung</label><select id="cond"><option>S0</option><option>S1</option><option>S2</option><option>S3</option></select></div>
+      </div>
+      <p class="hint" id="condHint"></p>
+      <label for="video">Video-Clip (Nummer oder Dateiname auf der Kamera)</label>
+      <input type="text" id="video" autocomplete="off" placeholder="z. B. C0012">
+      <button type="button" class="sec" id="klappe1">Für die Kamera zeigen</button>
+      <p class="mut">Vor jeder Fahrt das iPad kurz in die Kamera halten (Spitzname, Fahrt, Clip).</p>
+      <label for="notiz">Notiz (Auffälligkeiten, nur für dich)</label>
+      <input type="text" id="notiz" autocomplete="off">
+      <p class="err" id="err1"></p>
+      <button type="button" id="startPost">Bogen öffnen und übergeben</button>
+    </fieldset>
+  </div>
+
+  <!-- Station 3 -->
+  <div id="tab-st3" hidden>
+    <fieldset>
+      <legend>Gruppe (2–4 Personen antippen)</legend>
+      <div class="chips" id="groupPick"></div>
+      <div class="row" style="margin-top:10px">
+        <input type="text" id="g3manual" placeholder="Spitzname von Hand" autocomplete="off" autocorrect="off" spellcheck="false">
+        <button type="button" class="sec" id="g3add" style="flex:0 0 auto">Hinzufügen</button>
+      </div>
+    </fieldset>
+    <fieldset id="f3">
+      <legend>Aufgabe <span id="nr3">1</span></legend>
+      <label>Verdeckte Aufgabe</label>
+      <div class="opts" id="task3"></div>
+      <div class="row">
+        <div><label for="steuert">steuert</label><select id="steuert"></select></div>
+        <div><label for="begegnet">begegnet dem Roboter</label><select id="begegnet"></select></div>
+      </div>
+      <label for="video3">Video-Clip</label>
+      <input type="text" id="video3" autocomplete="off" placeholder="z. B. C0031">
+      <button type="button" class="sec" id="klappe3">Für die Kamera zeigen</button>
+      <label>Hat die begegnende Person die Aufgabe erkannt?</label>
+      <div class="opts" id="erk3"></div>
+      <label for="deutung">Was glaubte sie, wollte der Roboter? (Stichworte)</label>
+      <textarea id="deutung"></textarea>
+      <label for="erklaerung">Was hat die steuernde Person gemacht, und warum? (Stichworte)</label>
+      <textarea id="erklaerung"></textarea>
+      <label for="notiz3">Notiz</label>
+      <input type="text" id="notiz3" autocomplete="off">
+      <p class="err" id="err3"></p>
+      <button type="button" id="save3">Aufgabe speichern</button>
+      <div id="list3"></div>
+    </fieldset>
+  </div>
+
+  <!-- Daten -->
+  <div id="tab-daten" hidden>
+    <fieldset>
+      <legend>Stand</legend>
+      <p id="counts"></p>
+      <p class="err" id="lastErr"></p>
+      <button type="button" id="sendNow">Jetzt senden</button>
+      <button type="button" class="sec" id="csvF">Fahrten als CSV</button>
+      <button type="button" class="sec" id="csv3">Station 3 als CSV</button>
+      <p class="mut">Die CSV-Dateien sind die Sicherung, falls die Verbindung zur Tabelle ausfällt.</p>
+      <button type="button" class="warn" id="wipeSent">Gesendete Einträge vom iPad löschen</button>
+    </fieldset>
+    <fieldset>
+      <legend>Verbindung zur Google-Tabelle</legend>
+      <label for="url">Web-App-Adresse (endet auf /exec)</label>
+      <input type="url" id="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
+      <label for="key">Schlüssel (wie im Skript)</label>
+      <input type="password" id="key" autocomplete="off">
+      <button type="button" id="saveSet">Speichern und testen</button>
+      <p id="testRes"></p>
+    </fieldset>
+  </div>
+</section>
+
+<!-- ============ Bogen für die Teilnehmenden ============ -->
+<form id="post" hidden novalidate>
+  <h1>Wie war diese Begegnung?</h1>
+  <p>Mit „System“ ist der Roboter gemeint, den du gerade erlebt hast. Es gibt kein Richtig oder Falsch.</p>
+  <fieldset><legend>Was hat der Roboter gerade gemacht, und was wollte er? (freiwillig)</legend>
+    <textarea name="offen" aria-label="Freie Antwort"></textarea>
+  </fieldset>
+  <div id="items"></div>
+  <p class="err" role="alert"></p>
+  <button type="submit">Fertig</button>
+  <button type="button" class="sec" id="cancelPost">Abbrechen</button>
+</form>
+
+<div id="klappe" hidden style="position:fixed;inset:0;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;z-index:9;padding:20px">
+  <div id="klappeText" style="font-size:9vw;font-weight:800;line-height:1.2"></div>
+  <div class="mut" style="color:#aaa;margin-top:30px">Tippen zum Schließen</div>
+</div>
+
+<section id="done" hidden>
+  <h1>Danke!</h1>
+  <p>Gib das iPad jetzt bitte zurück.</p>
+  <button type="button" id="back">Weiter (nur Simon)</button>
+</section>
+
+</main>
+<script>
+"use strict";
+// ---------- Festlegungen ----------
+const ITEMS = [
+  ["tia02", "Mir war durchgehend klar, in welchem Zustand sich das System befindet."],
+  ["tia07", "Das System reagiert unvorhersehbar."],
+  ["tia09", "Ich vertraue dem System."],
+  ["tia11", "Ich konnte nachvollziehen, warum etwas passiert ist."],
+  ["tia14", "Ich kann mich auf das System verlassen."],
+  ["tia16", "Zu erkennen, was das System als Nächstes macht, ist schwer."],
+  ["bemerkt", "Der Roboter hat mich bemerkt."]
+];
+const SCALE = [["1","Stimme gar nicht zu"],["2","Stimme eher nicht zu"],["3","Stimme weder zu noch nicht zu"],["4","Stimme eher zu"],["5","Stimme voll zu"],["kA","Keine Angabe"]];
+// Ausbalancierte Reihenfolge (lateinisches Quadrat); Zeile = (Personennummer − 1) mod 4
+const ORDER = [["S0","S1","S3","S2"],["S1","S2","S0","S3"],["S2","S3","S1","S0"],["S3","S0","S2","S1"]];
+const NAMES = { S0:"Weiterfahren", S1:"Bemerken", S2:"Ausweichen, passive Neigung", S3:"Ausweichen, aktive Neigung" };
+const TASKS = [["vortritt","Vortritt lassen"],["richtung","Ausweichseite zeigen"],["bemerkt","Bemerken zeigen"],["frei","Andere"]];
+const ERK = [["ganz","ganz erkannt"],["teilweise","teilweise"],["nicht","nicht erkannt"]];
+const COLS_F = ["uid","id","durchgang","reihe","fahrt","bedingung","plan","video","notiz","start","ende","offen", ...ITEMS.map(i => i[0]), "gesendet"];
+const COLS_3 = ["uid","durchgang","gruppe","aufgabe_nr","aufgabe","steuert","begegnet","video","erkannt","deutung","erklaerung","notiz","zeit","gesendet"];
+const LS = { set:"gw_settings", rec:"gw_records", ppl:"gw_people" };
+
+// ---------- Speicher (iPad) ----------
+const $ = s => document.querySelector(s);
+const mem = {};
+function get(k, d) {
+  try { const v = localStorage.getItem(k); return v === null ? (k in mem ? mem[k] : d) : JSON.parse(v); }
+  catch (e) { return k in mem ? mem[k] : d; }
+}
+function put(k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+const recs = () => get(LS.rec, []);
+function addRec(r) { const all = recs(); all.push(r); if (!put(LS.rec, all)) $("#lastErr").textContent = "iPad speichert nicht dauerhaft – CSV sichern!"; }
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const nowIso = () => new Date().toISOString();
+
+// ---------- Spitznamen ----------
+const cleanName = s => String(s || "").trim().replace(/\s+/g, " ");
+const norm = s => cleanName(s).toLowerCase();
+const same = (a, b) => norm(a) === norm(b);
+const DG = () => $("#dg").value;
+const people = () => get(LS.ppl, []).filter(p => p.durchgang === DG());
+const extraIds = new Set();
+function knownIds() {
+  const m = new Map();
+  const add = x => { if (x && !m.has(norm(x))) m.set(norm(x), cleanName(x)); };
+  people().forEach(p => add(p.id));
+  recs().filter(r => r.durchgang === DG()).forEach(r => { add(r.id); if (r.gruppe) r.gruppe.split("|").forEach(add); });
+  extraIds.forEach(add);
+  return [...m.values()].sort((a, b) => norm(a) < norm(b) ? -1 : 1);
+}
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+
+// ---------- Verbindung ----------
+let S = get(LS.set, { url:"", key:"", dg:"W1" });
+$("#dg").value = S.dg || "W1";
+let lastErr = "", syncing = false;
+async function call(body) {
+  const r = await fetch(S.url, { method:"POST", body: JSON.stringify(body) });   // text/plain: keine CORS-Vorabfrage
+  return r.json();
+}
+async function sync() {
+  if (syncing || !S.url) { status(); return; }
+  syncing = true; lastErr = "";
+  try {
+    for (const rec of recs().filter(r => !r.gesendet)) {
+      const { gesendet, ...payload } = rec;
+      const res = await call({ ...payload, key: S.key });
+      if (!res.ok) { lastErr = "Tabelle meldet: " + res.error; break; }
+      const all = recs(); const hit = all.find(x => x.uid === rec.uid);
+      if (hit) { hit.gesendet = nowIso(); put(LS.rec, all); }
+    }
+  } catch (e) { lastErr = "Keine Verbindung – Daten bleiben auf dem iPad."; }
+  finally { syncing = false; status(); }
+}
+function status() {
+  const all = recs(), wait = all.filter(r => !r.gesendet).length;
+  const el = $("#syncState");
+  if (!S.url) { el.className = "status wait"; el.textContent = `Keine Tabelle eingerichtet · ${all.length} Einträge nur auf dem iPad`; }
+  else if (wait) { el.className = "status wait"; el.textContent = `${wait} noch nicht gesendet`; }
+  else { el.className = "status ok"; el.textContent = `Alles gesendet (${all.length})`; }
+  $("#counts").textContent = `Fahrten: ${all.filter(r => r.art === "fahrt").length} · Station 3: ${all.filter(r => r.art === "station3").length} · noch nicht gesendet: ${wait}`;
+  $("#lastErr").textContent = lastErr;
+}
+setInterval(sync, 30000);
+window.addEventListener("online", sync);
+
+async function loadPeople() {
+  if (!S.url) { $("#listInfo").textContent = "Keine Tabelle eingerichtet (Tab Daten). Spitznamen von Hand eingeben."; renderPick(); return; }
+  $("#listInfo").textContent = "Lade …";
+  try {
+    const res = await call({ art:"liste", key:S.key });
+    if (res.ok) { put(LS.ppl, res.personen || []); $("#listInfo").textContent = `${people().length} Spitznamen für ${DG()} · ${new Date().toLocaleTimeString("de-DE")}`; }
+    else $("#listInfo").textContent = "Tabelle meldet: " + res.error;
+  } catch (e) { $("#listInfo").textContent = "Offline – zeige die zuletzt geladene Liste."; }
+  renderPick(); renderGroup();
+}
+
+// ---------- Station 1 ----------
+let cur = "";          // gewählte ID
+let armed = "";        // Warnung, die ein zweites Tippen braucht
+let started = "";
+const rides = id => recs().filter(r => r.art === "fahrt" && r.durchgang === DG() && same(r.id, id));
+function ridesDone(id) { return new Set(rides(id).map(r => String(r.fahrt))); }
+function serverCount(id) { const p = people().find(x => same(x.id, id)); return p ? Number(p.fahrten) || 0 : 0; }
+function nextRide(id) {
+  const done = ridesDone(id);
+  if (!done.size && serverCount(id)) return Math.min(4, serverCount(id) + 1);
+  for (let k = 1; k <= 4; k++) if (!done.has(String(k))) return k;
+  return 4;
+}
+// Zeile im lateinischen Quadrat: wird bei der ersten Fahrt einer Person vergeben, der Reihe nach
+function reihe(id) {
+  const mine = rides(id).find(r => r.reihe !== undefined && r.reihe !== "");
+  if (mine) return Number(mine.reihe);
+  const firsts = new Map();
+  recs().filter(r => r.art === "fahrt" && r.durchgang === DG()).forEach(r => { if (!firsts.has(norm(r.id))) firsts.set(norm(r.id), r); });
+  return firsts.size % 4;
+}
+const planned = () => ORDER[reihe(cur)][Number($("#ride").value) - 1];
+function renderPick() {
+  const sel = $("#pick"), keep = sel.value;
+  const list = people();
+  sel.innerHTML = '<option value="">– auswählen –</option>' + list.map(p => {
+    const n = Math.max(ridesDone(p.id).size, Number(p.fahrten) || 0);
+    return `<option value="${esc(p.id)}">${esc(p.id)}${n ? ` · ${n} von 4 Fahrten` : ""}</option>`;
+  }).join("");
+  sel.value = list.some(p => p.id === keep) ? keep : "";
+}
+function choose(id) {
+  cur = id; armed = "";
+  if (cur) { $("#ride").value = String(nextRide(cur)); $("#cond").value = planned(); }
+  refresh1();
+}
+function refresh1() {
+  armed = ""; $("#startPost").className = ""; $("#startPost").textContent = "Bogen öffnen und übergeben";
+  $("#err1").textContent = "";
+  $("#idShow").textContent = cur || "–";
+  if (!cur) { $("#condHint").textContent = "Erst eine Person wählen."; $("#doneRides").textContent = ""; return; }
+  const done = [...ridesDone(cur)].sort();
+  $("#doneRides").textContent = done.length ? `· gespeichert: Fahrt ${done.join(", ")}` : "· noch keine Fahrt";
+  const p = planned(), c = $("#cond").value;
+  $("#condHint").innerHTML = c === p
+    ? `Fahrt ${$("#ride").value}: <b>${p}</b> auslösen (${NAMES[p]}).`
+    : `Abweichung vom Plan: geplant <b>${p}</b>, eingestellt <b>${c}</b> (${NAMES[c]}).`;
+  if (!people().some(p => same(p.id, cur))) $("#err1").textContent = "Nicht im Vorab-Fragebogen gefunden. Schreibweise prüfen oder Liste laden.";
+}
+$("#pick").addEventListener("change", () => { $("#manual").value = ""; choose($("#pick").value); });
+$("#manual").addEventListener("input", () => {
+  $("#pick").value = "";
+  const n = cleanName($("#manual").value), hit = people().find(p => same(p.id, n));
+  choose(hit ? hit.id : n);
+});
+$("#dg").addEventListener("change", () => { S.dg = DG(); put(LS.set, S); cur = ""; $("#pick").value = ""; $("#manual").value = ""; group = []; renderPick(); refresh1(); renderGroup(); });
+$("#ride").addEventListener("change", () => { if (cur) $("#cond").value = planned(); refresh1(); });
+$("#cond").addEventListener("change", refresh1);
+["#video", "#notiz"].forEach(s => $(s).addEventListener("input", () => { armed = ""; $("#startPost").className = ""; $("#startPost").textContent = "Bogen öffnen und übergeben"; }));
+$("#reload").onclick = loadPeople;
+
+function warnOnce(key, text) {
+  if (armed === key) return false;
+  armed = key; $("#startPost").className = "armed"; $("#startPost").textContent = text; return true;
+}
+$("#startPost").onclick = () => {
+  if (!cur) { $("#err1").textContent = "Bitte zuerst eine Person wählen."; return; }
+  if (!people().some(p => same(p.id, cur)) && warnOnce("unk", "Spitzname nicht in der Liste – trotzdem?")) return;
+  if (ridesDone(cur).has($("#ride").value) && warnOnce("dup", "Fahrt schon gespeichert – trotzdem öffnen?")) return;
+  if (!$("#video").value.trim() && warnOnce("vid", "Ohne Video-Nummer öffnen?")) return;
+  started = nowIso();
+  const f = $("#post"); f.reset(); f.querySelector(".err").textContent = "";
+  f.querySelectorAll(".missing").forEach(e => e.classList.remove("missing"));
+  show("post");
+};
+$("#cancelPost").onclick = () => show("setup");
+
+$("#items").innerHTML = ITEMS.map(([k, text]) =>
+  `<fieldset data-q="${k}"><legend>${text}</legend><div class="opts">` +
+  SCALE.map(([v, l]) => `<label><input type="radio" name="${k}" value="${v}">${l}</label>`).join("") +
+  `</div></fieldset>`).join("");
+
+let lastKind = "";
+$("#post").addEventListener("change", e => { const fs = e.target.closest("fieldset"); if (fs) fs.classList.remove("missing"); });
+$("#post").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target, data = new FormData(f);
+  let first = null;
+  f.querySelectorAll("fieldset[data-q]").forEach(fs => {
+    const ok = !!data.get(fs.dataset.q);
+    fs.classList.toggle("missing", !ok);
+    if (!ok && !first) first = fs;
+  });
+  if (first) { f.querySelector(".err").textContent = "Bitte beantworte noch die rot markierten Fragen."; first.scrollIntoView({ block:"center" }); return; }
+  const r = { art:"fahrt", uid:uid(), id:cur, durchgang:DG(), reihe:String(reihe(cur)), fahrt:$("#ride").value, bedingung:$("#cond").value,
+              plan:planned(), video:$("#video").value.trim(), notiz:$("#notiz").value.trim(), start:started, ende:nowIso(),
+              offen:String(data.get("offen") || "").trim() };
+  ITEMS.forEach(([k]) => r[k] = data.get(k));
+  addRec(r); lastKind = "fahrt"; sync();
+  show("done");
+});
+$("#back").onclick = () => {
+  $("#video").value = ""; $("#notiz").value = "";
+  if (cur) { $("#ride").value = String(nextRide(cur)); $("#cond").value = planned(); }
+  renderPick(); refresh1(); show("setup");
+};
+
+// ---------- Station 3 ----------
+let group = [];
+$("#task3").innerHTML = TASKS.map(([v, l]) => `<label><input type="radio" name="task3" value="${v}">${l}</label>`).join("");
+$("#erk3").innerHTML = ERK.map(([v, l]) => `<label><input type="radio" name="erk3" value="${v}">${l}</label>`).join("");
+const groupKey = () => [...group].sort((a, b) => norm(a) < norm(b) ? -1 : 1).join("|");
+function renderGroup() {
+  $("#groupPick").innerHTML = knownIds().map(id => `<button type="button" data-id="${esc(id)}" class="${group.includes(id) ? "on" : ""}">${esc(id)}</button>`).join("")
+    || '<span class="mut">Noch keine Spitznamen. Liste laden oder von Hand hinzufügen.</span>';
+  const opts = '<option value="">–</option>' + group.map(id => `<option value="${esc(id)}">${esc(id)}</option>`).join("");
+  ["#steuert", "#begegnet"].forEach(s => { const k = $(s).value; $(s).innerHTML = opts; if (group.includes(k)) $(s).value = k; });
+  const mine = recs().filter(r => r.art === "station3" && r.durchgang === DG() && r.gruppe === groupKey());
+  $("#nr3").textContent = mine.length + 1;
+  const tName = v => (TASKS.find(t => t[0] === v) || [v, v])[1];
+  $("#list3").innerHTML = mine.length && group.length ? `<table><tr><th>Nr</th><th>Aufgabe</th><th>steuert → begegnet</th><th>erkannt</th><th>Video</th></tr>` +
+    mine.map(r => `<tr><td>${r.aufgabe_nr}</td><td>${tName(r.aufgabe)}</td><td>${esc(r.steuert)} → ${esc(r.begegnet)}</td><td>${r.erkannt}</td><td>${esc(r.video)}</td></tr>`).join("") + "</table>" : "";
+}
+$("#groupPick").addEventListener("click", e => {
+  const id = e.target.dataset && e.target.dataset.id; if (!id) return;
+  group = group.includes(id) ? group.filter(x => x !== id) : (group.length < 4 ? [...group, id] : group);
+  $("#err3").textContent = group.length >= 4 && !group.includes(id) ? "Höchstens vier Personen." : "";
+  renderGroup();
+});
+$("#g3add").onclick = () => {
+  let id = cleanName($("#g3manual").value); if (!id) return;
+  const hit = knownIds().find(x => same(x, id)); if (hit) id = hit;
+  extraIds.add(id); if (!group.includes(id) && group.length < 4) group.push(id);
+  $("#g3manual").value = ""; $("#err3").textContent = ""; renderGroup();
+};
+$("#save3").onclick = () => {
+  const task = (document.querySelector('input[name="task3"]:checked') || {}).value;
+  const erk = (document.querySelector('input[name="erk3"]:checked') || {}).value;
+  const st = $("#steuert").value, be = $("#begegnet").value;
+  const msg = group.length < 2 ? "Mindestens zwei Personen in der Gruppe."
+    : !task ? "Welche Aufgabe?" : !st || !be ? "Wer steuert, wer begegnet?" : st === be ? "Steuernde und begegnende Person müssen verschieden sein."
+    : !erk ? "Erkannt: ganz, teilweise oder nicht?" : "";
+  $("#err3").textContent = msg; if (msg) return;
+  addRec({ art:"station3", uid:uid(), durchgang:DG(), gruppe:groupKey(), aufgabe_nr:String(Number($("#nr3").textContent)),
+           aufgabe:task, steuert:st, begegnet:be, video:$("#video3").value.trim(), erkannt:erk,
+           deutung:$("#deutung").value.trim(), erklaerung:$("#erklaerung").value.trim(), notiz:$("#notiz3").value.trim(), zeit:nowIso() });
+  document.querySelectorAll('input[name="task3"], input[name="erk3"]').forEach(i => i.checked = false);
+  ["#deutung", "#erklaerung", "#notiz3"].forEach(s => $(s).value = "");
+  $("#steuert").value = ""; $("#begegnet").value = "";
+  sync(); renderGroup(); status();
+};
+
+// ---------- Für die Kamera ----------
+function klappe(lines) { $("#klappeText").innerHTML = lines.map(esc).join("<br>"); $("#klappe").hidden = false; }
+$("#klappe").onclick = () => { $("#klappe").hidden = true; };
+$("#klappe1").onclick = () => klappe([cur || "?", `${DG()} · Fahrt ${$("#ride").value}`, $("#video").value.trim() || "Clip ?"]);
+$("#klappe3").onclick = () => klappe([group.join(" · ") || "?", `${DG()} · Station 3 · Aufgabe ${$("#nr3").textContent}`, $("#video3").value.trim() || "Clip ?"]);
+
+// ---------- Daten ----------
+function csv(rows, cols) {
+  const cell = v => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  return "﻿" + [cols.join(";"), ...rows.map(r => cols.map(c => cell(r[c])).join(";"))].join("\r\n");
+}
+function download(name, text) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type:"text/csv;charset=utf-8" }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
+$("#csvF").onclick = () => download(`fahrten_${stamp()}.csv`, csv(recs().filter(r => r.art === "fahrt"), COLS_F));
+$("#csv3").onclick = () => download(`station3_${stamp()}.csv`, csv(recs().filter(r => r.art === "station3"), COLS_3));
+$("#sendNow").onclick = sync;
+let wipeArmed = false;
+$("#wipeSent").onclick = () => {
+  const b = $("#wipeSent");
+  if (!wipeArmed) { wipeArmed = true; b.textContent = "Wirklich? Nur bereits gesendete werden gelöscht"; setTimeout(() => { wipeArmed = false; b.textContent = "Gesendete Einträge vom iPad löschen"; }, 5000); return; }
+  wipeArmed = false; b.textContent = "Gesendete Einträge vom iPad löschen";
+  put(LS.rec, recs().filter(r => !r.gesendet)); status(); renderPick(); renderGroup(); refresh1();
+};
+$("#url").value = S.url; $("#key").value = S.key;
+$("#saveSet").onclick = async () => {
+  S = { url:$("#url").value.trim(), key:$("#key").value, dg:DG() }; put(LS.set, S);
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(S.url)) { $("#testRes").textContent = "Adresse sieht nicht wie eine Web-App-Adresse aus (…/exec)."; return; }
+  $("#testRes").textContent = "Teste …";
+  try {
+    const res = await call({ art:"liste", key:S.key });
+    $("#testRes").textContent = res.ok ? `Verbindung steht. ${res.personen.length} Spitznamen im Vorab-Fragebogen (alle Durchgänge).` : "Tabelle meldet: " + res.error;
+    if (res.ok) { put(LS.ppl, res.personen); renderPick(); renderGroup(); sync(); }
+  } catch (e) { $("#testRes").textContent = "Keine Antwort. Adresse, Internet und Bereitstellung prüfen."; }
+};
+
+// ---------- Ansichten ----------
+function show(id) { ["setup", "post", "done"].forEach(x => document.getElementById(x).hidden = x !== id); window.scrollTo(0, 0); }
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  ["st1", "st3", "daten"].forEach(t => $("#tab-" + t).hidden = t !== b.dataset.tab);
+  if (b.dataset.tab === "st3") renderGroup();
+  status();
+});
+
+renderPick(); refresh1(); renderGroup(); status(); loadPeople(); sync();
+</script>
+</body>
+</html>
