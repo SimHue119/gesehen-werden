@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- Gesehen werden – Vorab-Fragebogen für das Handy.
      KI-unterstützt erstellt mit Claude (Anthropic), 16.12.2026. Entwurf.
-     Fragen 5–7: deutsche Fassung des TiA-Fragebogens (M. Körber, TU München), Items 5, 12, 18.
+     Fragen 5–6: eigene Fragen zur Grundhaltung gegenüber neuer Technik (angelehnt an TiA-Items 5 und 12, nicht wortgleich).
+     Frage 7: TiA-Item 18, deutsche Fassung (M. Körber, TU München), mit Erklärung „automatisierte Systeme“.
      Technikaffinität: ATI-S, deutsche Kurzskala (Wessel, Attig, Franke 2019; ati-scale.org, Fassung 2022-02-25).
      Ein Link für alle Termine. Die Teilnehmenden wählen einen Spitznamen und mögliche Wunschtermine. -->
 <html lang="de">
@@ -101,7 +102,29 @@
     </div>
   </fieldset>
 
+  <h2>Du und neue Technik</h2>
+  <fieldset data-q="vorsicht"><legend>5. Auf neue autonome Systeme (zum Beispiel Roboter oder selbstfahrende Fahrzeuge) reagiere ich eher …</legend>
+    <div class="opts scale">
+      <label><input type="radio" name="vorsicht" value="1">vorsichtig: Ich warte ab und schaue, was passiert</label>
+      <label><input type="radio" name="vorsicht" value="2">eher vorsichtig</label>
+      <label><input type="radio" name="vorsicht" value="3">mal so, mal so</label>
+      <label><input type="radio" name="vorsicht" value="4">eher mutig</label>
+      <label><input type="radio" name="vorsicht" value="5">mutig: Die werden schon funktionieren</label>
+      <label><input type="radio" name="vorsicht" value="kA">Keine Angabe</label>
+    </div>
+  </fieldset>
+  <fieldset data-q="vertrauen_neu"><legend>6. Wenn ich einem neuen Roboter begegne, bin ich zuerst eher …</legend>
+    <div class="opts scale">
+      <label><input type="radio" name="vertrauen_neu" value="1">misstrauisch: Ich traue ihm erst, wenn ich sehe, dass er funktioniert</label>
+      <label><input type="radio" name="vertrauen_neu" value="2">eher misstrauisch</label>
+      <label><input type="radio" name="vertrauen_neu" value="3">mal so, mal so</label>
+      <label><input type="radio" name="vertrauen_neu" value="4">eher vertrauensvoll</label>
+      <label><input type="radio" name="vertrauen_neu" value="5">vertrauensvoll: Ich gehe davon aus, dass er funktioniert</label>
+      <label><input type="radio" name="vertrauen_neu" value="kA">Keine Angabe</label>
+    </div>
+  </fieldset>
   <h2>Wie sehr stimmst du zu?</h2>
+  <p class="mut">Automatisierte Systeme sind Geräte, die eine Aufgabe selbstständig erledigen, zum Beispiel Lieferroboter, Saugroboter, Mähroboter oder der Autopilot im Auto.</p>
   <div id="tia"></div>
 
   <fieldset data-q="ausweichseite"><legend>8. Wenn dir auf dem Gehweg jemand entgegenkommt: Auf welche Seite weichst du meistens aus?</legend>
@@ -157,10 +180,11 @@
     <input type="text" name="kontakt" maxlength="60" autocomplete="off" aria-label="Kontakt für die Einladung">
   </fieldset>
 
-  <fieldset data-q="sehen"><legend>Kannst du heute gut sehen? (mit Brille, wenn du eine brauchst)</legend>
+  <fieldset data-q="brille"><legend>Trägst du eine Brille oder Kontaktlinsen?</legend>
     <div class="opts">
-      <label><input type="radio" name="sehen" value="ja">Ja</label>
-      <label><input type="radio" name="sehen" value="nein">Nein</label>
+      <label><input type="radio" name="brille" value="brille">Ja, Brille</label>
+      <label><input type="radio" name="brille" value="linsen">Ja, Kontaktlinsen</label>
+      <label><input type="radio" name="brille" value="nein">Nein</label>
     </div>
   </fieldset>
 
@@ -209,8 +233,6 @@ const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxJYrh5wl1l6ozQGaLqE
 
 const TIA_SCALE = [["1","Stimme gar nicht zu"],["2","Stimme eher nicht zu"],["3","Stimme weder zu noch nicht zu"],["4","Stimme eher zu"],["5","Stimme voll zu"],["kA","Keine Angabe"]];
 const TIA = [
-  ["tia05", "5. Bei unbekannten automatisierten Systemen sollte man eher vorsichtig sein."],
-  ["tia12", "6. Ich vertraue einem System eher, als dass ich ihm misstraue."],
   ["tia18", "7. Automatisierte Systeme funktionieren generell gut."]
 ];
 const ATI_SCALE = [["1","stimmt gar nicht"],["2","stimmt weitgehend nicht"],["3","stimmt eher nicht"],["4","stimmt eher"],["5","stimmt weitgehend"],["6","stimmt völlig"]];
