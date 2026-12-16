@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<!-- Gesehen werden – Vorab-Fragebogen für das Handy.
+     KI-unterstützt erstellt mit Claude (Anthropic), 16.12.2026. Entwurf.
+     Fragen 5–7: deutsche Fassung des TiA-Fragebogens (M. Körber, TU München), Items 5, 12, 18.
+     Technikaffinität: ATI-S, deutsche Kurzskala (Wessel, Attig, Franke 2019; ati-scale.org, Fassung 2022-02-25).
+     Ein Link für alle Termine. Die Teilnehmenden wählen einen Spitznamen und mögliche Wunschtermine. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Gesehen werden – Fragebogen</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#161616; --mut:#666; --line:#d8d8d4; --acc:#1f4fd1; --bad:#b00020; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:18px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:20px 14px 60px; }
+  h1 { font-size:24px; margin:0 0 8px; }
+  h2 { font-size:18px; margin:22px 0 8px; color:var(--mut); font-weight:600; }
+  p { margin:6px 0 12px; }
+  .mut { color:var(--mut); font-size:15px; }
+  fieldset { background:var(--card); border:1px solid var(--line); border-radius:12px; margin:0 0 12px; padding:12px 14px; }
+  legend { font-weight:600; padding:0; float:left; width:100%; margin-bottom:6px; }
+  legend + * { clear:both; }
+  .opts { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+  .opts label { flex:1 1 130px; border:1px solid var(--line); border-radius:10px; padding:10px 8px; text-align:center; cursor:pointer; font-size:16px; }
+  .opts.scale label { flex:1 1 100%; text-align:left; }
+  .opts input { position:absolute; opacity:0; }
+  .opts label:has(input:checked) { border-color:var(--acc); background:var(--acc); color:#fff; }
+  .opts label:has(input:focus-visible) { outline:3px solid #f5a623; }
+  input[type=text], input[type=number] { font:inherit; width:100%; padding:10px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  button { font:inherit; padding:14px 22px; border-radius:10px; border:1px solid var(--acc); background:var(--acc); color:#fff; cursor:pointer; width:100%; margin-top:8px; }
+  button:disabled { opacity:.5; }
+  button.sec { background:#fff; color:var(--acc); }
+  .err { color:var(--bad); font-weight:600; min-height:1.2em; }
+  .missing { border-color:var(--bad); border-width:2px; }
+  .idbox { font-size:28px; font-weight:700; letter-spacing:1px; }
+  .check { display:flex; gap:10px; align-items:flex-start; font-size:17px; }
+  .check input { width:26px; height:26px; flex:0 0 auto; margin-top:2px; }
+  [hidden] { display:none !important; }
+  fieldset::after { content:""; display:block; clear:both; }
+</style>
+</head>
+<body>
+<main>
+
+<!-- Start -->
+<section id="start">
+  <h1>Hallo!</h1>
+  <p class="mut" id="ortHint"></p>
+  <p>Im Workshop begegnest du einem kleinen Lieferroboter. Vorher ein paar kurze Fragen zu dir. Das dauert etwa 3 Minuten.</p>
+  <p>Dein echter Name steht nirgends. Es gibt kein Richtig oder Falsch.</p>
+  <fieldset id="idSet">
+    <legend>Denk dir einen Spitznamen aus</legend>
+    <p class="mut">Nicht deinen echten Namen. Merk ihn dir gut, du wirst beim Workshop danach gefragt.</p>
+    <input type="text" id="idField" maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Spitzname">
+  </fieldset>
+  <fieldset id="ok">
+    <label class="check"><input type="checkbox" id="consent"> Ich mache freiwillig mit und weiß, dass ich jederzeit aufhören kann.</label>
+  </fieldset>
+  <p class="err" id="errStart"></p>
+  <button type="button" id="go">Los geht’s</button>
+</section>
+
+<!-- Fragen -->
+<form id="q" hidden novalidate>
+  <h1>Fragen zu dir</h1>
+
+  <fieldset data-q="alter"><legend>1. Wie alt bist du?</legend>
+    <input type="number" name="alter" min="6" max="110" inputmode="numeric" aria-label="Alter in Jahren">
+  </fieldset>
+
+  <fieldset data-q="lieferroboter"><legend>2. Hast du schon einmal einen Lieferroboter gesehen?</legend>
+    <div class="opts">
+      <label><input type="radio" name="lieferroboter" value="echt">Ja, in echt</label>
+      <label><input type="radio" name="lieferroboter" value="medien">Ja, nur in Videos oder auf Bildern</label>
+      <label><input type="radio" name="lieferroboter" value="nein">Nein</label>
+      <label><input type="radio" name="lieferroboter" value="unsicher">Weiß ich nicht</label>
+    </div>
+  </fieldset>
+
+  <fieldset data-q="roboter"><legend>3. Mit welchen Robotern hattest du schon zu tun? (mehrere möglich)</legend>
+    <div class="opts">
+      <label><input type="checkbox" name="roboter" value="saugroboter">Saugroboter</label>
+      <label><input type="checkbox" name="roboter" value="maehroboter">Mähroboter</label>
+      <label><input type="checkbox" name="roboter" value="lernroboter">Spielzeug- oder Lernroboter</label>
+      <label><input type="checkbox" name="roboter" value="service">Roboter im Restaurant oder Laden</label>
+      <label><input type="checkbox" name="roboter" value="keine">Noch mit keinem</label>
+    </div>
+    <p class="mut" style="margin-top:10px">Ein anderer:</p>
+    <input type="text" name="roboter_anderer" aria-label="Anderer Roboter">
+  </fieldset>
+
+  <fieldset data-q="bild_roboter"><legend>4. Hast du alles in allem ein positives oder ein negatives Bild von Robotern?</legend>
+    <div class="opts">
+      <label><input type="radio" name="bild_roboter" value="4">Sehr positiv</label>
+      <label><input type="radio" name="bild_roboter" value="3">Eher positiv</label>
+      <label><input type="radio" name="bild_roboter" value="2">Eher negativ</label>
+      <label><input type="radio" name="bild_roboter" value="1">Sehr negativ</label>
+      <label><input type="radio" name="bild_roboter" value="kA">Weiß ich nicht</label>
+    </div>
+  </fieldset>
+
+  <h2>Wie sehr stimmst du zu?</h2>
+  <div id="tia"></div>
+
+  <fieldset data-q="ausweichseite"><legend>8. Wenn dir auf dem Gehweg jemand entgegenkommt: Auf welche Seite weichst du meistens aus?</legend>
+    <div class="opts">
+      <label><input type="radio" name="ausweichseite" value="rechts">Nach rechts</label>
+      <label><input type="radio" name="ausweichseite" value="links">Nach links</label>
+      <label><input type="radio" name="ausweichseite" value="unterschiedlich">Mal so, mal so</label>
+      <label><input type="radio" name="ausweichseite" value="unsicher">Weiß ich nicht</label>
+    </div>
+  </fieldset>
+
+  <fieldset data-q="controller"><legend>9. Wie oft steuerst du etwas mit Controller oder Fernsteuerung? (Spielkonsole, ferngesteuertes Auto, Drohne)</legend>
+    <div class="opts">
+      <label><input type="radio" name="controller" value="1">Nie</label>
+      <label><input type="radio" name="controller" value="2">Selten</label>
+      <label><input type="radio" name="controller" value="3">Manchmal</label>
+      <label><input type="radio" name="controller" value="4">Oft</label>
+    </div>
+  </fieldset>
+
+  <fieldset data-q="unterwegs"><legend>10. Wie bist du in der Stadt meistens unterwegs? (mehrere möglich)</legend>
+    <div class="opts">
+      <label><input type="checkbox" name="unterwegs" value="fuss">Zu Fuß</label>
+      <label><input type="checkbox" name="unterwegs" value="rad">Fahrrad</label>
+      <label><input type="checkbox" name="unterwegs" value="roller">Roller oder Scooter</label>
+      <label><input type="checkbox" name="unterwegs" value="oepnv">Bus und Bahn</label>
+      <label><input type="checkbox" name="unterwegs" value="auto">Auto</label>
+    </div>
+  </fieldset>
+
+  <fieldset data-q="fuehrerschein" id="fsSet" hidden><legend>11. Hast du einen Autoführerschein?</legend>
+    <div class="opts">
+      <label><input type="radio" name="fuehrerschein" value="ja">Ja</label>
+      <label><input type="radio" name="fuehrerschein" value="ausbildung">Gerade in der Fahrschule</label>
+      <label><input type="radio" name="fuehrerschein" value="nein">Nein</label>
+    </div>
+  </fieldset>
+
+  <h2>Technik allgemein: Wie sehr stimmt das für dich?</h2>
+  <p class="mut">„Technische Systeme“ sind Apps und Programme, aber auch ganze Geräte wie Handy, Computer oder Fernseher.</p>
+  <div id="ati"></div>
+
+  <h2>Termin</h2>
+  <fieldset data-q="wunschtermin"><legend>An welchen Tagen könntest du zum Workshop kommen? (mehrere möglich)</legend>
+    <div class="opts">
+      <label style="flex-basis:100%"><input type="checkbox" name="wunschtermin" value="heute">Ich bin heute schon beim Workshop</label>
+      <span id="dates" style="display:contents"></span>
+      <label style="flex-basis:100%"><input type="checkbox" name="wunschtermin" value="keiner">Keiner dieser Tage passt</label>
+    </div>
+  </fieldset>
+  <fieldset data-q="kontakt" id="kontaktSet" hidden><legend>Wie kann ich dich zum Termin einladen?</legend>
+    <p class="mut">Vorname, Handynummer oder WhatsApp-Name. Wird nur für die Einladung genutzt und danach gelöscht.</p>
+    <input type="text" name="kontakt" maxlength="60" autocomplete="off" aria-label="Kontakt für die Einladung">
+  </fieldset>
+
+  <fieldset data-q="sehen"><legend>Kannst du heute gut sehen? (mit Brille, wenn du eine brauchst)</legend>
+    <div class="opts">
+      <label><input type="radio" name="sehen" value="ja">Ja</label>
+      <label><input type="radio" name="sehen" value="nein">Nein</label>
+    </div>
+  </fieldset>
+
+  <fieldset data-q="geschlecht"><legend>Geschlecht (freiwillig)</legend>
+    <div class="opts">
+      <label><input type="radio" name="geschlecht" value="w">Weiblich</label>
+      <label><input type="radio" name="geschlecht" value="m">Männlich</label>
+      <label><input type="radio" name="geschlecht" value="d">Divers</label>
+      <label><input type="radio" name="geschlecht" value="kA">Möchte ich nicht sagen</label>
+    </div>
+  </fieldset>
+
+  <p class="err" id="errQ" role="alert"></p>
+  <button type="submit" id="send">Absenden</button>
+</form>
+
+<!-- Ende -->
+<section id="done" hidden>
+  <h1>Danke, du bist fertig!</h1>
+  <p>Dein Spitzname: <span class="idbox" id="doneName"></span></p>
+  <p id="doneToday">Warte jetzt, bis du aufgerufen wirst. Erzähl den anderen bitte nichts über die Fragen.</p>
+  <p id="doneLater" hidden>Ich melde mich, sobald ein Termin feststeht. Merk dir deinen Spitznamen, und erzähl bitte niemandem von den Fragen.</p>
+  <button type="button" class="sec" id="other" style="margin-top:40px">Andere Person an diesem Handy</button>
+</section>
+
+<section id="taken" hidden>
+  <h1>Den Spitznamen gibt es schon</h1>
+  <p>Jemand anderes hat „<b id="takenName"></b>“ schon genommen. Deine Antworten sind gespeichert. Denk dir bitte einen anderen Spitznamen aus.</p>
+  <input type="text" id="newName" maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Neuer Spitzname">
+  <p class="err" id="errTaken"></p>
+  <button type="button" id="sendNew">Mit neuem Spitznamen senden</button>
+</section>
+
+<section id="fail" hidden>
+  <h1>Noch nicht gesendet</h1>
+  <p>Deine Antworten sind auf diesem Handy gespeichert, aber die Verbindung hat nicht geklappt.</p>
+  <button type="button" id="retry">Nochmal senden</button>
+  <p class="mut">Klappt es nicht: Zeig Simon diese Seite.</p>
+</section>
+
+</main>
+<script>
+"use strict";
+// Nach dem Einrichten der Google-Tabelle hier die Web-App-Adresse eintragen (endet auf /exec):
+const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxJYrh5wl1l6ozQGaLqEDW6Vvm34O1Qffeu6jjIfDnU3NFK5vUARFNU45x6ildqd7HhQQ/exec";
+
+const TIA_SCALE = [["1","Stimme gar nicht zu"],["2","Stimme eher nicht zu"],["3","Stimme weder zu noch nicht zu"],["4","Stimme eher zu"],["5","Stimme voll zu"],["kA","Keine Angabe"]];
+const TIA = [
+  ["tia05", "5. Bei unbekannten automatisierten Systemen sollte man eher vorsichtig sein."],
+  ["tia12", "6. Ich vertraue einem System eher, als dass ich ihm misstraue."],
+  ["tia18", "7. Automatisierte Systeme funktionieren generell gut."]
+];
+const ATI_SCALE = [["1","stimmt gar nicht"],["2","stimmt weitgehend nicht"],["3","stimmt eher nicht"],["4","stimmt eher"],["5","stimmt weitgehend"],["6","stimmt völlig"]];
+const ATI = [   // ATI-S, Items 3 und 4 sind umgepolt auszuwerten
+  ["ati1", "Ich beschäftige mich gern genauer mit technischen Systemen."],
+  ["ati2", "Ich probiere gern die Funktionen neuer technischer Systeme aus."],
+  ["ati3", "Es genügt mir, dass ein technisches System funktioniert, mir ist es egal, wie oder warum."],
+  ["ati4", "Es genügt mir, die Grundfunktionen eines technischen Systems zu kennen."]
+];
+const block = (items, scale, cls) => items.map(([k, t]) =>
+  `<fieldset data-q="${k}"><legend>${t}</legend><div class="opts ${cls}">` +
+  scale.map(([v, l]) => `<label><input type="radio" name="${k}" value="${v}">${l}</label>`).join("") +
+  `</div></fieldset>`).join("");
+document.getElementById("tia").innerHTML = block(TIA, TIA_SCALE, "scale");
+document.getElementById("ati").innerHTML = block(ATI, ATI_SCALE, "scale");
+
+const $ = s => document.querySelector(s);
+const KEY = "gw_vorab";
+const cleanName = s => String(s || "").trim().replace(/\s+/g, " ");
+const nameOk = s => s.length >= 2 && s.length <= 20 && /^[\p{L}\p{N} ._-]+$/u.test(s);
+const NAME_MSG = "Bitte 2 bis 20 Zeichen: Buchstaben, Zahlen, Leerzeichen, Punkt, Strich.";
+const show = id => { ["start", "q", "done", "taken", "fail"].forEach(x => document.getElementById(x).hidden = x !== id); window.scrollTo(0, 0); };
+const store = { get() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } },
+                set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} } };
+async function api(body) {
+  if (!WEBAPP_URL) throw new Error("keine Adresse");
+  return (await fetch(WEBAPP_URL, { method:"POST", body: JSON.stringify(body) })).json();
+}
+
+const durchgang = "";   // ein Link für alle Termine; der Termin steht beim iPad
+// Ort aus der Adresse: …/berlin/ ist die Berliner Fassung, sonst Stuttgart
+const ORT = /\/berlin(\/|\.html|$)/i.test(location.pathname) ? "Berlin" : "Stuttgart";
+const TAGE = { Stuttgart: ["2026-12-24", "2027-01-05"], Berlin: ["2027-01-06", "2027-01-09"] }[ORT];
+(() => {
+  const wd = ["So","Mo","Di","Mi","Do","Fr","Sa"], out = [];
+  for (let d = new Date(TAGE[0] + "T12:00:00"); d <= new Date(TAGE[1] + "T12:00:00"); d.setDate(d.getDate() + 1)) {
+    const iso = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    out.push(`<label><input type="checkbox" name="wunschtermin" value="${iso}">${wd[d.getDay()]} ${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.</label>`);
+  }
+  document.getElementById("dates").innerHTML = out.join("");
+})();
+let id = "";
+
+function doneText(r) { const today = String(r.wunschtermin || "").split("|").includes("heute"); $("#doneToday").hidden = !today; $("#doneLater").hidden = today; }
+document.getElementById("ortHint").textContent = "Workshop in " + ORT;
+// Schon gesendet oder noch offen auf diesem Handy?
+let pending = null;
+const saved = store.get();
+if (saved) {
+  pending = saved;
+  if (saved.gesendet) { $("#doneName").textContent = saved.id; doneText(saved); show("done"); } else show("fail");
+}
+
+$("#go").onclick = async () => {
+  id = cleanName($("#idField").value);
+  const msg = !nameOk(id) ? NAME_MSG : !$("#consent").checked ? "Bitte zuerst das Kästchen ankreuzen." : "";
+  $("#idSet").classList.toggle("missing", !nameOk(id));
+  $("#ok").classList.toggle("missing", !$("#consent").checked);
+  $("#errStart").textContent = msg;
+  if (msg) return;
+  $("#go").disabled = true;
+  try {   // vorab prüfen, ob der Name frei ist; ohne Netz einfach weiter
+    const res = await api({ art:"frei", durchgang, id });
+    if (res.ok && !res.frei) { $("#errStart").textContent = "Diesen Spitznamen hat schon jemand. Denk dir einen anderen aus."; $("#idSet").classList.add("missing"); return; }
+  } catch (e) {}
+  finally { $("#go").disabled = false; }
+  show("q");
+};
+
+// Führerschein erst ab 16
+$("#q").addEventListener("input", e => {
+  const fs0 = e.target.closest("fieldset"); if (fs0) fs0.classList.remove("missing");
+  if (e.target.name === "alter") { const a = Number(e.target.value); $("#fsSet").hidden = !(a >= 16); }
+});
+// „Noch mit keinem“ schließt die anderen aus
+$("#q").addEventListener("change", e => {
+  const fs = e.target.closest("fieldset"); if (fs) fs.classList.remove("missing");
+  if (e.target.name === "wunschtermin") {
+    const boxes = [...document.querySelectorAll('input[name="wunschtermin"]')], solo = ["heute", "keiner"];
+    if (e.target.checked) boxes.forEach(b => { if (b !== e.target && (solo.includes(e.target.value) || solo.includes(b.value))) b.checked = false; });
+    const dates = boxes.some(b => b.checked && !solo.includes(b.value));
+    $("#kontaktSet").hidden = !dates;
+    return;
+  }
+  if (e.target.name !== "roboter") return;
+  const boxes = [...document.querySelectorAll('input[name="roboter"]')];
+  if (e.target.value === "keine" && e.target.checked) boxes.forEach(b => { if (b.value !== "keine") b.checked = false; });
+  else if (e.target.checked) boxes.forEach(b => { if (b.value === "keine") b.checked = false; });
+});
+
+const OPTIONAL = ["geschlecht"];
+$("#q").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target, data = new FormData(f);
+  let first = null;
+  f.querySelectorAll("fieldset[data-q]").forEach(fs => {
+    const q = fs.dataset.q;
+    let ok = fs.hidden || OPTIONAL.includes(q) || !!data.get(q);
+    if (q === "roboter") ok = data.getAll("roboter").length > 0 || !!String(data.get("roboter_anderer") || "").trim();
+    if (q === "alter") { const a = Number(data.get("alter")); ok = Number.isInteger(a) && a >= 6 && a <= 110; }
+    fs.classList.toggle("missing", !ok);
+    if (!ok && !first) first = fs;
+  });
+  if (first) { $("#errQ").textContent = "Bitte beantworte noch die rot markierten Fragen."; first.scrollIntoView({ block:"center" }); return; }
+  const r = { art:"vorab", uid:(crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)),
+              id, durchgang, ort:ORT, zeit:new Date().toISOString(), zustimmung:"ja" };
+  for (const k of new Set(data.keys())) r[k] = data.getAll(k).map(v => String(v).trim()).filter(Boolean).join("|");
+  if ($("#fsSet").hidden) r.fuehrerschein = "";
+  if ($("#kontaktSet").hidden) r.kontakt = "";
+  pending = r; store.set(r);
+  send();
+});
+
+async function send() {
+  $("#send").disabled = true; $("#retry").disabled = true; $("#sendNew").disabled = true;
+  try {
+    if (!WEBAPP_URL) throw new Error("keine Adresse");
+    const res = await api(pending);
+    if (!res.ok && res.error === "vergeben") { $("#takenName").textContent = pending.id; $("#newName").value = ""; show("taken"); return; }
+    if (!res.ok) throw new Error(res.error);
+    pending.gesendet = new Date().toISOString(); store.set(pending);
+    $("#doneName").textContent = pending.id; doneText(pending); show("done");
+  } catch (err) { show("fail"); }
+  finally { $("#send").disabled = false; $("#retry").disabled = false; $("#sendNew").disabled = false; }
+}
+$("#retry").onclick = send;
+$("#sendNew").onclick = () => {
+  const n = cleanName($("#newName").value);
+  if (!nameOk(n)) { $("#errTaken").textContent = NAME_MSG; return; }
+  $("#errTaken").textContent = ""; pending.id = n; store.set(pending); send();
+};
+$("#other").onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.href = location.pathname + location.search; };
+</script>
+</body>
+</html>
