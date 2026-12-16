@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<!-- Umfrage zu Lieferrobotern und autonomen Systemen (Bachelorarbeit „Gesehen werden“), Handy-Fragebogen.
+     KI-unterstützt erstellt mit Claude (Anthropic), 16.12.2026. Entwurf.
+     Drei Fragenseiten, danach die Gewinnseite mit Termin, Einverständnis zur Videoaufnahme und (unter 18) Unterschrift.
+     Fragen „vorsicht“ und „vertrauen_neu“: eigene Fragen zur Grundhaltung gegenüber neuer Technik (angelehnt an TiA-Items 5 und 12, nicht wortgleich).
+     Frage „tia18“: TiA-Item 18, deutsche Fassung (M. Körber, TU München), mit Erklärung „automatisierte Systeme“.
+     Technikaffinität: ATI-S, deutsche Kurzskala (Wessel, Attig, Franke 2019; ati-scale.org, Fassung 2022-02-25).
+     Ein Link für alle Termine. Die Teilnehmenden wählen einen Spitznamen und mögliche Wunschtermine.
+     Die Pixelgrafiken (Lieferroboter, Häuser) sind im Code gezeichnet, es werden keine Bilddateien geladen. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Umfrage zu Lieferrobotern</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#161616; --mut:#666; --line:#d8d8d4; --acc:#1f4fd1; --bad:#b00020; --sky:#cfe6f7; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:18px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:0 14px 60px; }
+  h1 { font-size:24px; line-height:1.25; margin:14px 0 8px; }
+  h2 { font-size:18px; margin:24px 0 8px; color:var(--mut); font-weight:600; }
+  p { margin:6px 0 12px; }
+  .mut { color:var(--mut); font-size:15px; }
+  fieldset { background:var(--card); border:1px solid var(--line); border-radius:12px; margin:0 0 12px; padding:12px 14px; min-width:0; }
+  legend { font-weight:600; padding:0; float:left; width:100%; margin-bottom:6px; }
+  legend + * { clear:both; }
+  fieldset::after { content:""; display:block; clear:both; }
+  .opts { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+  .opts label { flex:1 1 130px; border:1px solid var(--line); border-radius:10px; padding:10px 8px; text-align:center; cursor:pointer; font-size:16px; }
+  .opts.scale label { flex:1 1 100%; text-align:left; }
+  .opts input { position:absolute; opacity:0; }
+  .opts label:has(input:checked) { border-color:var(--acc); background:var(--acc); color:#fff; }
+  .opts label:has(input:focus-visible) { outline:3px solid #f5a623; }
+  input[type=text], input[type=number] { font:inherit; width:100%; padding:10px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  button { font:inherit; padding:14px 22px; border-radius:10px; border:1px solid var(--acc); background:var(--acc); color:#fff; cursor:pointer; width:100%; margin-top:8px; }
+  button:disabled { opacity:.5; }
+  button.sec { background:#fff; color:var(--acc); }
+  .err { color:var(--bad); font-weight:600; min-height:1.2em; }
+  .missing { border-color:var(--bad); border-width:2px; }
+  .idbox { font-size:28px; font-weight:700; letter-spacing:1px; }
+  .check { display:flex; gap:10px; align-items:flex-start; font-size:17px; }
+  .check input { width:26px; height:26px; flex:0 0 auto; margin-top:2px; }
+  [hidden] { display:none !important; }
+
+  /* Bühne mit Roboter */
+  #stage { margin:0 -14px; background:var(--sky); line-height:0; text-align:center; overflow:hidden; border-radius:0 0 18px 18px; }
+  #scene { image-rendering:pixelated; image-rendering:crisp-edges; display:inline-block; }
+  #step { margin:8px 0 0; color:var(--mut); font-size:15px; text-align:center; }
+  .pg { animation:ein .35s ease-out; }
+  @keyframes ein { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+  .nav { display:flex; gap:10px; }
+  .nav button.sec { flex:0 0 38%; }
+
+  /* Gewinnbild */
+  #prize { position:relative; margin:6px auto 0; line-height:0; }
+  #prizeCv { image-rendering:pixelated; image-rendering:crisp-edges; display:block; }
+  #ticket { position:absolute; left:13%; top:33%; width:74%; height:34%; display:flex; align-items:center; justify-content:center;
+            text-align:center; line-height:1.2; font-weight:800; font-size:clamp(14px,4.3vw,19px); color:#2a2112; background:#fffdf1;
+            border:3px dashed #d49a1c; border-radius:6px; transform:rotate(-2deg); padding:2px 6px; box-shadow:0 2px 0 rgba(0,0,0,.18); }
+  #ticket small { display:block; font-weight:600; font-size:.62em; color:#6b5a2e; margin-top:3px; }
+  #sigWrap { background:#fff; border:2px dashed var(--line); border-radius:10px; touch-action:none; line-height:0; }
+  #sig { width:100%; height:160px; touch-action:none; display:block; }
+  @media (prefers-reduced-motion: reduce) { .pg { animation:none; } }
+</style>
+</head>
+<body>
+<main>
+
+<div id="stage"><canvas id="scene" role="img" aria-label="Ein kleiner Lieferroboter fährt von Haus zu Haus."></canvas></div>
+<p id="step" aria-live="polite"></p>
+
+<!-- Fragen in drei Seiten, danach die Gewinnseite -->
+<form id="q" novalidate>
+
+  <section class="pg" data-pg="0">
+    <h1>Umfrage zu Lieferrobotern und autonomen Systemen</h1>
+    <p>Beantworte ein paar kurze Fragen und bring den kleinen Lieferroboter ans Ziel. Dann hast du einen Platz im Workshop gewonnen. Das dauert etwa 3 Minuten.</p>
+    <p class="mut">Dein echter Name steht nirgends. Es gibt kein Richtig oder Falsch. <span id="ortHint"></span></p>
+
+    <fieldset id="idSet">
+      <legend>Denk dir einen Spitznamen aus</legend>
+      <p class="mut">Nicht deinen echten Namen. Merk ihn dir gut, du wirst beim Workshop danach gefragt.</p>
+      <input type="text" id="idField" maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Spitzname">
+    </fieldset>
+    <fieldset id="ok">
+      <label class="check"><input type="checkbox" id="consent"> Ich mache freiwillig mit und weiß, dass ich jederzeit aufhören kann.</label>
+    </fieldset>
+
+    <h2>Über dich</h2>
+    <fieldset data-q="alter"><legend>Wie alt bist du?</legend>
+      <input type="number" name="alter" min="6" max="110" inputmode="numeric" aria-label="Alter in Jahren">
+    </fieldset>
+    <fieldset data-q="brille"><legend>Trägst du eine Brille oder Kontaktlinsen?</legend>
+      <div class="opts">
+        <label><input type="radio" name="brille" value="brille">Ja, Brille</label>
+        <label><input type="radio" name="brille" value="linsen">Ja, Kontaktlinsen</label>
+        <label><input type="radio" name="brille" value="nein">Nein</label>
+      </div>
+    </fieldset>
+    <fieldset data-q="geschlecht"><legend>Geschlecht (freiwillig)</legend>
+      <div class="opts">
+        <label><input type="radio" name="geschlecht" value="w">Weiblich</label>
+        <label><input type="radio" name="geschlecht" value="m">Männlich</label>
+        <label><input type="radio" name="geschlecht" value="d">Divers</label>
+        <label><input type="radio" name="geschlecht" value="kA">Möchte ich nicht sagen</label>
+      </div>
+    </fieldset>
+    <p class="err" role="alert"></p>
+    <div class="nav"><button type="button" data-next>Weiter</button></div>
+  </section>
+
+  <section class="pg" data-pg="1" hidden>
+    <h1>Unterwegs und Technik</h1>
+    <fieldset data-q="unterwegs"><legend>Wie bist du in der Stadt meistens unterwegs? (mehrere möglich)</legend>
+      <div class="opts">
+        <label><input type="checkbox" name="unterwegs" value="fuss">Zu Fuß</label>
+        <label><input type="checkbox" name="unterwegs" value="rad">Fahrrad</label>
+        <label><input type="checkbox" name="unterwegs" value="roller">Roller oder Scooter</label>
+        <label><input type="checkbox" name="unterwegs" value="oepnv">Bus und Bahn</label>
+        <label><input type="checkbox" name="unterwegs" value="auto">Auto</label>
+      </div>
+    </fieldset>
+    <fieldset data-q="fuehrerschein" id="fsSet" hidden><legend>Hast du einen Autoführerschein?</legend>
+      <div class="opts">
+        <label><input type="radio" name="fuehrerschein" value="ja">Ja</label>
+        <label><input type="radio" name="fuehrerschein" value="ausbildung">Gerade in der Fahrschule</label>
+        <label><input type="radio" name="fuehrerschein" value="nein">Nein</label>
+      </div>
+    </fieldset>
+    <fieldset data-q="controller"><legend>Wie oft steuerst du etwas mit Controller oder Fernsteuerung? (Spielkonsole, ferngesteuertes Auto, Drohne)</legend>
+      <div class="opts">
+        <label><input type="radio" name="controller" value="1">Nie</label>
+        <label><input type="radio" name="controller" value="2">Selten</label>
+        <label><input type="radio" name="controller" value="3">Manchmal</label>
+        <label><input type="radio" name="controller" value="4">Oft</label>
+      </div>
+    </fieldset>
+
+    <h2>Technik allgemein: Wie sehr stimmt das für dich?</h2>
+    <p class="mut">„Technische Systeme“ sind Apps und Programme, aber auch ganze Geräte wie Handy, Computer oder Fernseher.</p>
+    <div id="ati"></div>
+    <p class="err" role="alert"></p>
+    <div class="nav"><button type="button" class="sec" data-back>Zurück</button><button type="button" data-next>Weiter</button></div>
+  </section>
+
+  <section class="pg" data-pg="2" hidden>
+    <h1>Roboter und neue Technik</h1>
+    <fieldset data-q="lieferroboter"><legend>Hast du schon einmal einen Lieferroboter gesehen?</legend>
+      <div class="opts">
+        <label><input type="radio" name="lieferroboter" value="echt">Ja, in echt</label>
+        <label><input type="radio" name="lieferroboter" value="medien">Ja, nur in Videos oder auf Bildern</label>
+        <label><input type="radio" name="lieferroboter" value="nein">Nein</label>
+        <label><input type="radio" name="lieferroboter" value="unsicher">Weiß ich nicht</label>
+      </div>
+    </fieldset>
+    <fieldset data-q="roboter"><legend>Mit welchen Robotern hattest du schon zu tun? (mehrere möglich)</legend>
+      <div class="opts">
+        <label><input type="checkbox" name="roboter" value="saugroboter">Saugroboter</label>
+        <label><input type="checkbox" name="roboter" value="maehroboter">Mähroboter</label>
+        <label><input type="checkbox" name="roboter" value="lernroboter">Spielzeug- oder Lernroboter</label>
+        <label><input type="checkbox" name="roboter" value="service">Roboter im Restaurant oder Laden</label>
+        <label><input type="checkbox" name="roboter" value="keine">Noch mit keinem</label>
+      </div>
+      <p class="mut" style="margin-top:10px">Ein anderer:</p>
+      <input type="text" name="roboter_anderer" aria-label="Anderer Roboter">
+    </fieldset>
+    <fieldset data-q="bild_roboter"><legend>Hast du alles in allem ein positives oder ein negatives Bild von Robotern?</legend>
+      <div class="opts">
+        <label><input type="radio" name="bild_roboter" value="4">Sehr positiv</label>
+        <label><input type="radio" name="bild_roboter" value="3">Eher positiv</label>
+        <label><input type="radio" name="bild_roboter" value="2">Eher negativ</label>
+        <label><input type="radio" name="bild_roboter" value="1">Sehr negativ</label>
+        <label><input type="radio" name="bild_roboter" value="kA">Weiß ich nicht</label>
+      </div>
+    </fieldset>
+
+    <h2>Du und neue Technik</h2>
+    <fieldset data-q="vorsicht"><legend>Auf neue autonome Systeme (zum Beispiel Roboter oder selbstfahrende Fahrzeuge) reagiere ich eher …</legend>
+      <div class="opts scale">
+        <label><input type="radio" name="vorsicht" value="1">vorsichtig: Ich warte ab und schaue, was passiert</label>
+        <label><input type="radio" name="vorsicht" value="2">eher vorsichtig</label>
+        <label><input type="radio" name="vorsicht" value="3">mal so, mal so</label>
+        <label><input type="radio" name="vorsicht" value="4">eher mutig</label>
+        <label><input type="radio" name="vorsicht" value="5">mutig: Die werden schon funktionieren</label>
+        <label><input type="radio" name="vorsicht" value="kA">Keine Angabe</label>
+      </div>
+    </fieldset>
+    <fieldset data-q="vertrauen_neu"><legend>Wenn ich einem neuen Roboter begegne, bin ich zuerst eher …</legend>
+      <div class="opts scale">
+        <label><input type="radio" name="vertrauen_neu" value="1">misstrauisch: Ich traue ihm erst, wenn ich sehe, dass er funktioniert</label>
+        <label><input type="radio" name="vertrauen_neu" value="2">eher misstrauisch</label>
+        <label><input type="radio" name="vertrauen_neu" value="3">mal so, mal so</label>
+        <label><input type="radio" name="vertrauen_neu" value="4">eher vertrauensvoll</label>
+        <label><input type="radio" name="vertrauen_neu" value="5">vertrauensvoll: Ich gehe davon aus, dass er funktioniert</label>
+        <label><input type="radio" name="vertrauen_neu" value="kA">Keine Angabe</label>
+      </div>
+    </fieldset>
+
+    <h2>Wie sehr stimmst du zu?</h2>
+    <p class="mut">Automatisierte Systeme sind Geräte, die eine Aufgabe selbstständig erledigen, zum Beispiel Lieferroboter, Saugroboter, Mähroboter oder der Autopilot im Auto.</p>
+    <div id="tia"></div>
+
+    <h2>Auf dem Gehweg</h2>
+    <fieldset data-q="ausweichseite"><legend>Wenn dir auf dem Gehweg jemand entgegenkommt: Auf welche Seite weichst du meistens aus?</legend>
+      <div class="opts">
+        <label><input type="radio" name="ausweichseite" value="rechts">Nach rechts</label>
+        <label><input type="radio" name="ausweichseite" value="links">Nach links</label>
+        <label><input type="radio" name="ausweichseite" value="unterschiedlich">Mal so, mal so</label>
+        <label><input type="radio" name="ausweichseite" value="unsicher">Weiß ich nicht</label>
+      </div>
+    </fieldset>
+    <p class="err" role="alert"></p>
+    <div class="nav"><button type="button" class="sec" data-back>Zurück</button><button type="button" data-next>Ins Ziel fahren</button></div>
+  </section>
+
+  <!-- Gewinnseite -->
+  <section class="pg" data-pg="3" hidden>
+    <h1>Geschafft! Der Roboter ist da.</h1>
+    <div id="prize">
+      <canvas id="prizeCv" role="img" aria-label="Ein Lieferroboter mit geöffnetem Deckel. Darin liegt ein Gewinnzettel."></canvas>
+      <div id="ticket"><div>Du hast einen Platz im Workshop gewonnen!<small>Jetzt nur noch den Termin aussuchen.</small></div></div>
+    </div>
+
+    <h2>Wann kannst du kommen?</h2>
+    <fieldset data-q="wunschtermin"><legend>An welchen Tagen könntest du zum Workshop kommen? (mehrere möglich)</legend>
+      <div class="opts">
+        <label style="flex-basis:100%"><input type="checkbox" name="wunschtermin" value="heute">Ich bin heute schon beim Workshop</label>
+        <span id="dates" style="display:contents"></span>
+        <label style="flex-basis:100%"><input type="checkbox" name="wunschtermin" value="keiner">Keiner dieser Tage passt</label>
+      </div>
+    </fieldset>
+    <fieldset data-q="kontakt" id="kontaktSet" hidden><legend>Wie kann ich dich zum Termin einladen?</legend>
+      <p class="mut">Vorname, Handynummer oder WhatsApp-Name. Wird nur für die Einladung genutzt und danach gelöscht.</p>
+      <input type="text" name="kontakt" maxlength="60" autocomplete="off" aria-label="Kontakt für die Einladung">
+    </fieldset>
+
+    <h2>Videoaufnahme</h2>
+    <fieldset id="videoSet" data-q="video_ok">
+      <label class="check"><input type="checkbox" id="videoOk"> Ich bin einverstanden, dass beim Workshop Videos von mir gemacht werden. Simon nutzt sie nur, um später alles auszuwerten. Sie werden nicht veröffentlicht.</label>
+    </fieldset>
+    <fieldset id="sigSet" data-q="unterschrift" hidden>
+      <legend>Unterschrift einer erziehungsberechtigten Person</legend>
+      <p class="mut">Du bist unter 18. Bitte gib das Handy an eine erziehungsberechtigte Person. Mit der Unterschrift ist sie mit deiner Teilnahme und mit den Videoaufnahmen (siehe oben) einverstanden. Unterschreiben geht mit dem Finger.</p>
+      <div id="sigWrap"><canvas id="sig" width="600" height="240" aria-label="Unterschriftsfeld"></canvas></div>
+      <button type="button" class="sec" id="sigClear">Unterschrift löschen</button>
+    </fieldset>
+    <p class="err" role="alert"></p>
+    <div class="nav"><button type="button" class="sec" data-back>Zurück</button><button type="submit" id="send">Absenden</button></div>
+  </section>
+</form>
+
+<!-- Ende -->
+<section id="done" hidden>
+  <h1>Danke, du bist dabei!</h1>
+  <p>Dein Spitzname: <span class="idbox" id="doneName"></span></p>
+  <p id="doneToday">Warte jetzt, bis du aufgerufen wirst. Erzähl den anderen bitte nichts über die Fragen.</p>
+  <p id="doneLater" hidden>Ich melde mich, sobald ein Termin feststeht. Merk dir deinen Spitznamen, und erzähl bitte niemandem von den Fragen.</p>
+  <button type="button" class="sec" id="other" style="margin-top:40px">Andere Person an diesem Handy</button>
+</section>
+
+<section id="taken" hidden>
+  <h1>Den Spitznamen gibt es schon</h1>
+  <p>Jemand anderes hat „<b id="takenName"></b>“ schon genommen. Deine Antworten sind gespeichert. Denk dir bitte einen anderen Spitznamen aus.</p>
+  <input type="text" id="newName" maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Neuer Spitzname">
+  <p class="err" id="errTaken"></p>
+  <button type="button" id="sendNew">Mit neuem Spitznamen senden</button>
+</section>
+
+<section id="fail" hidden>
+  <h1>Noch nicht gesendet</h1>
+  <p>Deine Antworten sind auf diesem Handy gespeichert, aber die Verbindung hat nicht geklappt.</p>
+  <button type="button" id="retry">Nochmal senden</button>
+  <p class="mut">Klappt es nicht: Zeig Simon diese Seite.</p>
+</section>
+
+</main>
+<script>
+"use strict";
+// Adresse der Google-Web-App (endet auf /exec):
+const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxJYrh5wl1l6ozQGaLqEDW6Vvm34O1Qffeu6jjIfDnU3NFK5vUARFNU45x6ildqd7HhQQ/exec";
+
+/* ---------- Fragen mit Skalen ---------- */
+const TIA_SCALE = [["1","Stimme gar nicht zu"],["2","Stimme eher nicht zu"],["3","Stimme weder zu noch nicht zu"],["4","Stimme eher zu"],["5","Stimme voll zu"],["kA","Keine Angabe"]];
+const TIA = [
+  ["tia18", "Automatisierte Systeme funktionieren generell gut."]
+];
+const ATI_SCALE = [["1","stimmt gar nicht"],["2","stimmt weitgehend nicht"],["3","stimmt eher nicht"],["4","stimmt eher"],["5","stimmt weitgehend"],["6","stimmt völlig"]];
+const ATI = [   // ATI-S, Items 3 und 4 sind umgepolt auszuwerten
+  ["ati1", "Ich beschäftige mich gern genauer mit technischen Systemen."],
+  ["ati2", "Ich probiere gern die Funktionen neuer technischer Systeme aus."],
+  ["ati3", "Es genügt mir, dass ein technisches System funktioniert, mir ist es egal, wie oder warum."],
+  ["ati4", "Es genügt mir, die Grundfunktionen eines technischen Systems zu kennen."]
+];
+const block = (items, scale, cls) => items.map(([k, t]) =>
+  `<fieldset data-q="${k}"><legend>${t}</legend><div class="opts ${cls}">` +
+  scale.map(([v, l]) => `<label><input type="radio" name="${k}" value="${v}">${l}</label>`).join("") +
+  `</div></fieldset>`).join("");
+document.getElementById("tia").innerHTML = block(TIA, TIA_SCALE, "scale");
+document.getElementById("ati").innerHTML = block(ATI, ATI_SCALE, "scale");
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const KEY = "gw_vorab";
+const cleanName = s => String(s || "").trim().replace(/\s+/g, " ");
+const nameOk = s => s.length >= 2 && s.length <= 20 && /^[\p{L}\p{N} ._-]+$/u.test(s);
+const NAME_MSG = "Bitte 2 bis 20 Zeichen: Buchstaben, Zahlen, Leerzeichen, Punkt, Strich.";
+const store = { get() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } },
+                set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} } };
+async function api(body) {
+  if (!WEBAPP_URL) throw new Error("keine Adresse");
+  return (await fetch(WEBAPP_URL, { method:"POST", body: JSON.stringify(body) })).json();
+}
+
+const durchgang = "";   // ein Link für alle Termine; der Termin steht beim iPad
+// Ort aus der Adresse: …/berlin/ ist die Berliner Fassung, sonst Stuttgart
+const ORT = /\/berlin(\/|\.html|$)/i.test(location.pathname) ? "Berlin" : "Stuttgart";
+const TAGE = { Stuttgart: ["2026-12-24", "2027-01-05"], Berlin: ["2027-01-06", "2027-01-09"] }[ORT];
+(() => {
+  const wd = ["So","Mo","Di","Mi","Do","Fr","Sa"], out = [];
+  for (let d = new Date(TAGE[0] + "T12:00:00"); d <= new Date(TAGE[1] + "T12:00:00"); d.setDate(d.getDate() + 1)) {
+    const iso = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    out.push(`<label><input type="checkbox" name="wunschtermin" value="${iso}">${wd[d.getDay()]} ${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.</label>`);
+  }
+  document.getElementById("dates").innerHTML = out.join("");
+})();
+$("#ortHint").textContent = "Workshop in " + ORT + ".";
+
+/* ======================================================================
+   Pixelgrafik: Lieferroboter unterwegs (oben) und Gewinnbild
+   ====================================================================== */
+const REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const C = { out:"#1b2330", white:"#f4f6f9", shade:"#c3cbd6", lid:"#e3e8ee", lidHi:"#ffffff", blue:"#1f4fd1", mast:"#4a5260",
+            flag:"#ff7a00", flagDk:"#c85a00", yel:"#ffe45c", tyre:"#23262c", hub:"#aeb6c1", mark:"#f1f4f8", far:"#3b4048",
+            sky:"#cfe6f7", cloud:"#ffffff", walk:"#cbc6bb", walkHi:"#ddd9cf", road:"#6a6f78", line:"#f4f1e6" };
+
+const SCALE_PX = 3, LH = 56, ROAD_LINE = 50;
+const sceneCv = $("#scene"), sctx = sceneCv.getContext("2d");
+let LW = 120;
+const STOPS = [0.87, 0.62, 0.38, 0.13];       // Lager, Laden, Laden, Haus (Anteil der Breite)
+const stopX = i => Math.round(LW * STOPS[i]);
+let robotX = 0, anim = null, atHome = false, parcelT = 0;
+
+function sizeScene() {
+  const cw = $("#stage").clientWidth || 360;
+  LW = Math.max(100, Math.floor(cw / SCALE_PX));
+  sceneCv.width = LW; sceneCv.height = LH;
+  sceneCv.style.width = LW * SCALE_PX + "px"; sceneCv.style.height = LH * SCALE_PX + "px";
+  if (!anim) robotX = stopX(curStop);
+}
+const R = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
+// Rechteck mit Umriss und leicht abgerundeten Ecken
+function RR(c, x, y, w, h, fill, out) {
+  R(c, x + 1, y, w - 2, h, out); R(c, x, y + 1, w, h - 2, out);
+  R(c, x + 2, y + 1, w - 4, h - 2, fill); R(c, x + 1, y + 2, w - 2, h - 4, fill);
+}
+
+/* Räder: Reifen, Nabe und ein umlaufender Punkt, damit es sich dreht */
+const ORBIT = [[0,-2],[-2,-2],[-2,0],[-2,2],[0,2],[2,2],[2,0],[2,-2]];
+function wheel(c, cx, cy, phase) {
+  const rows = [[-1,1],[-2,2],[-3,3],[-3,3],[-3,3],[-2,2],[-1,1]];
+  rows.forEach((r, i) => R(c, cx + r[0], cy - 3 + i, r[1] - r[0] + 1, 1, C.tyre));
+  R(c, cx - 1, cy - 1, 3, 3, C.hub); R(c, cx, cy, 1, 1, C.tyre);
+  const o = ORBIT[phase % 8]; R(c, cx + o[0], cy + o[1], 1, 1, C.mark);
+}
+function farWheel(c, cx, cy, phase) {
+  R(c, cx - 1, cy - 2, 3, 5, C.far); R(c, cx - 2, cy - 1, 5, 3, C.far);
+  if (phase % 2) R(c, cx, cy - 1, 1, 1, "#5b626c"); else R(c, cx - 1, cy, 1, 1, "#5b626c");
+}
+/* Der Roboter schaut nach links. Sprite 24 breit, 24 hoch; (cx, base) = Mitte, unterste Radzeile */
+function robot(c, cx, base, t, moving) {
+  const ox = Math.round(cx) - 12, oy = base - 23;
+  const fr = REDUCED ? 0 : Math.floor(t / 85);
+  const bob = REDUCED ? 0 : (Math.floor(t / 120) % 6 < 3 ? 0 : -1);
+  const b = oy + bob;
+  farWheel(c, ox + 8, oy + 20, fr); farWheel(c, ox + 18, oy + 20, fr);
+  // Mast und Fahne
+  R(c, ox + 18, b - 4, 1, 10, C.mast);
+  const fy = (Math.floor(t / 260) % 2 && !REDUCED) ? 1 : 0;
+  R(c, ox + 19, b - 4 + fy, 5, 4, C.flag); R(c, ox + 19, b + fy, 4, 1, C.flagDk); R(c, ox + 23, b - 3 + fy, 1, 2, C.flagDk);
+  // Körper
+  RR(c, ox + 1, b + 9, 22, 10, C.white, C.out);
+  R(c, ox + 2, b + 15, 20, 3, C.shade);
+  R(c, ox + 5, b + 14, 17, 2, C.blue);
+  R(c, ox + 4, b + 11, 5, 2, C.out); R(c, ox + 5, b + 11, 1, 1, "#7fd0ff");   // Kamera
+  R(c, ox + 2, b + 13, 1, 2, C.yel);                                           // Licht
+  // Deckel
+  RR(c, ox + 3, b + 5, 18, 6, C.lid, C.out);
+  R(c, ox + 5, b + 6, 9, 1, C.lidHi);
+  R(c, ox + 10, b + 4, 5, 1, C.out);
+  // Räder vorn
+  wheel(c, ox + 6, oy + 20, fr); wheel(c, ox + 19, oy + 20, fr);
+}
+
+/* Häuser */
+function houseGoal(c, cx, base) {
+  RR(c, cx - 10, base - 13, 20, 13, "#f4e3c8", C.out);
+  const roof = [[24,15],[20,17],[16,19],[12,21]];
+  roof.forEach(([w, y]) => R(c, cx - w / 2, base - y, w, 2, "#b5412f"));
+  R(c, cx + 4, base - 22, 3, 5, "#8a3426");
+  R(c, cx - 2, base - 9, 5, 9, "#7a4a24"); R(c, cx + 1, base - 5, 1, 1, C.yel);
+  R(c, cx - 9, base - 9, 4, 4, "#9fd3f5"); R(c, cx + 5, base - 9, 4, 4, "#9fd3f5");
+}
+function warehouse(c, cx, base) {
+  RR(c, cx - 12, base - 14, 24, 14, "#8da0b3", C.out);
+  R(c, cx - 13, base - 17, 26, 3, "#5c6c7d");
+  R(c, cx - 6, base - 11, 12, 11, "#2f3947");                 // offenes Rolltor
+  R(c, cx - 5, base - 5, 4, 5, "#b9824a"); R(c, cx - 5, base - 5, 4, 1, "#d9a46b");
+  R(c, cx + 0, base - 8, 5, 8, "#a46f3d"); R(c, cx, base - 8, 5, 1, "#d9a46b"); R(c, cx + 2, base - 8, 1, 8, "#e8cf9a");
+  R(c, cx - 6, base - 11, 12, 1, "#c9d3dd");
+}
+function shop(c, cx, base, wall, a1, a2) {
+  RR(c, cx - 10, base - 13, 20, 13, wall, C.out);
+  R(c, cx - 11, base - 15, 22, 2, "#555e6b");
+  for (let i = 0; i < 11; i++) R(c, cx - 11 + i * 2, base - 11, 2, 3, i % 2 ? a2 : a1);
+  R(c, cx - 8, base - 7, 6, 6, "#9fd3f5"); R(c, cx - 8, base - 7, 6, 1, "#d8f0ff");
+  R(c, cx + 2, base - 7, 5, 7, "#7a4a24");
+}
+function cloud(c, x, y) { R(c, x + 2, y, 6, 2, C.cloud); R(c, x, y + 1, 10, 2, C.cloud); }
+
+function drawScene(t) {
+  const c = sctx;
+  R(c, 0, 0, LW, LH, C.sky);
+  cloud(c, LW * 0.18, 5); cloud(c, LW * 0.58, 2); cloud(c, LW * 0.84, 8);
+  R(c, 0, 24, LW, 10, C.walk); R(c, 0, 24, LW, 1, C.walkHi);
+  R(c, 0, 34, LW, 22, C.road);
+  warehouse(c, stopX(0), 24);
+  shop(c, stopX(1), 24, "#f3c9a0", "#d8392e", "#ffffff");
+  shop(c, stopX(2), 24, "#cfe3c4", "#2f8f4a", "#ffffff");
+  houseGoal(c, stopX(3), 24);
+  for (let x = 2; x < LW; x += 10) R(c, x, ROAD_LINE, 6, 1, C.line);          // gestrichelte Linie
+  // Paket vor der Haustür, wenn angekommen
+  if (atHome) { const j = parcelT > 0 ? Math.max(0, 4 - Math.floor(parcelT / 70)) : 0;
+    R(c, stopX(3) + 13, 27 - j, 6, 5, "#b9824a"); R(c, stopX(3) + 13, 27 - j, 6, 1, "#d9a46b"); R(c, stopX(3) + 15, 27 - j, 1, 5, "#e8cf9a"); }
+  robot(c, robotX, ROAD_LINE, t, !!anim);
+}
+let t0 = performance.now(), lastDraw = 0;
+function loop(now) {
+  if (anim) {
+    const k = Math.min(1, (now - anim.t0) / anim.dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    robotX = anim.from + (anim.to - anim.from) * e;
+    if (k >= 1) { robotX = anim.to; const done = anim.done; anim = null; if (done) done(); }
+  }
+  if (atHome && parcelT >= 0) parcelT += now - lastDraw;
+  if (now - lastDraw > 33) { lastDraw = now; drawScene(now - t0); }
+  requestAnimationFrame(loop);
+}
+let curStop = 0;
+function driveTo(i) {
+  return new Promise(res => {
+    curStop = i; atHome = false; parcelT = 0;
+    const to = stopX(i), dur = REDUCED ? 0 : 650 + Math.min(250, Math.abs(to - robotX) * 3);
+    if (dur === 0) { robotX = to; if (i === 3) { atHome = true; parcelT = 1; } res(); return; }
+    anim = { from: robotX, to, t0: performance.now(), dur, done: () => { if (i === 3) { atHome = true; parcelT = 1; } res(); } };
+  });
+}
+sizeScene(); requestAnimationFrame(loop);
+addEventListener("resize", () => { sizeScene(); });
+
+/* Gewinnbild: Roboter mit offenem Deckel, schräg von oben */
+const pcv = $("#prizeCv"), pctx = pcv.getContext("2d");
+const PW = 96, PH = 84;
+let confetti = [];
+function sizePrize() {
+  const cw = Math.min($("#q").clientWidth || 360, 480), s = Math.max(2, Math.min(5, Math.floor(cw / PW)));
+  pcv.width = PW; pcv.height = PH; pcv.style.width = PW * s + "px"; pcv.style.height = PH * s + "px";
+  $("#prize").style.width = PW * s + "px";
+  if (!confetti.length) { let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    const cols = ["#ff7a00", "#1f4fd1", "#e2412f", "#2f9a4e", "#f2c200"];
+    for (let i = 0; i < 26; i++) confetti.push({ x: Math.floor(rnd() * PW), y: Math.floor(rnd() * 56), c: cols[i % 5], p: i % 4 }); }
+}
+function drawPrize(t) {
+  const c = pctx; c.clearRect(0, 0, PW, PH);
+  confetti.forEach(k => { if (k.y > 14 && k.x > 6 && k.x < 90 && k.y < 60) return; if (Math.floor(t / 400 + k.p) % 4 === 0) return; R(c, k.x, k.y, 2, 2, k.c); });
+  // Fahne am Mast hinten rechts
+  R(c, 85, 3, 1, 16, C.mast); const fy = Math.floor(t / 260) % 2; R(c, 86, 2 + fy, 7, 5, C.flag); R(c, 86, 6 + fy, 6, 1, C.flagDk);
+  // Deckel, aufgeklappt (Innenseite zu sehen)
+  const lid = [[1, 22, 74], [2, 20, 76], [3, 19, 77], [4, 18, 78], [5, 17, 79], [6, 17, 79], [7, 16, 80], [8, 16, 80], [9, 15, 81], [10, 15, 81], [11, 14, 82], [12, 14, 82], [13, 14, 82]];
+  lid.forEach(([y, a, b]) => R(c, a, y, b - a + 1, 1, C.out));
+  lid.forEach(([y, a, b]) => { if (y > 1 && y < 13) R(c, a + 1, y, b - a - 1, 1, y % 3 === 0 ? "#cdd4de" : C.lid); });
+  R(c, 28, 4, 40, 1, C.lidHi); R(c, 20, 9, 56, 2, C.blue);
+  // Rand der Öffnung (weiß), dann Innenraum
+  for (let y = 14; y <= 58; y++) {
+    const u = (y - 14) / 44, xl = Math.round(15 - 10 * u), xr = Math.round(81 + 10 * u);
+    R(c, xl, y, xr - xl + 1, 1, y < 17 || y > 55 ? C.out : C.white);
+    R(c, xl, y, 1, 1, C.out); R(c, xr, y, 1, 1, C.out);
+  }
+  for (let y = 17; y <= 55; y++) {
+    const u = (y - 14) / 44, xl = Math.round(15 - 10 * u) + 3, xr = Math.round(81 + 10 * u) - 3;
+    let col;
+    if (y < 26) col = y < 20 ? "#2f3d57" : "#3d4d6b";                       // Rückwand
+    else { const g = (y - 26) / 29; col = g < .25 ? "#ffe9a0" : g < .6 ? "#fff1be" : "#fff8db"; }   // erleuchteter Boden
+    R(c, xl, y, xr - xl + 1, 1, col);
+  }
+  // Boden-Linien
+  for (let y = 30; y < 55; y += 6) { const u = (y - 14) / 44, xl = Math.round(15 - 10 * u) + 3, xr = Math.round(81 + 10 * u) - 3; R(c, xl, y, xr - xl + 1, 1, "#f2dc92"); }
+  // Vorderseite
+  RR(c, 5, 56, 86, 16, C.white, C.out);
+  R(c, 6, 68, 84, 3, C.shade); R(c, 8, 62, 80, 2, C.blue);
+  R(c, 9, 59, 4, 3, C.yel); R(c, 83, 59, 4, 3, C.yel); R(c, 36, 58, 24, 3, C.out); R(c, 40, 59, 3, 1, "#7fd0ff");
+  // hintere Räder (zu sehen links und rechts) und vordere
+  R(c, 2, 62, 6, 8, C.far); R(c, 88, 62, 6, 8, C.far);
+  const ph = REDUCED ? 0 : Math.floor(t / 85);
+  [[16, 72], [80, 72]].forEach(([cx, cy]) => { R(c, cx - 4, cy - 5, 9, 11, C.tyre); R(c, cx - 5, cy - 3, 11, 7, C.tyre); R(c, cx - 2, cy - 2, 5, 5, C.hub); R(c, cx, cy, 1, 1, C.tyre);
+    const o = ORBIT[ph % 8]; R(c, cx + o[0] * 2, cy + o[1] * 2, 1, 1, C.mark); });
+  R(c, 10, 80, 76, 2, "rgba(0,0,0,.14)");
+}
+let prizeOn = false;
+(function pl() { if (prizeOn) drawPrize(performance.now() - t0); requestAnimationFrame(pl); })();
+
+/* ======================================================================
+   Seiten
+   ====================================================================== */
+const TITLES = ["Seite 1 von 3 · Über dich", "Seite 2 von 3 · Unterwegs und Technik", "Seite 3 von 3 · Roboter und neue Technik", ""];
+let page = 0, busy = false, id = "", pending = null;
+const pages = $$(".pg");
+const alterNow = () => Number(new FormData($("#q")).get("alter"));
+
+function showSection(name) {      // q | done | taken | fail
+  ["q", "done", "taken", "fail"].forEach(x => document.getElementById(x).hidden = x !== name);
+  $("#step").hidden = name !== "q"; window.scrollTo(0, 0);
+}
+function revealPage(n) {
+  pages.forEach((p, i) => p.hidden = i !== n);
+  page = n; $("#step").textContent = TITLES[n];
+  if (n === 1) $("#fsSet").hidden = !(alterNow() >= 16);
+  if (n === 3) { $("#sigSet").hidden = !(alterNow() < 18); sizePrize(); prizeOn = true; initSig(); } else prizeOn = false;
+  window.scrollTo(0, 0);
+}
+async function goPage(n) {
+  if (busy) return; busy = true;
+  pages.forEach(p => p.hidden = true); window.scrollTo(0, 0); $("#step").textContent = TITLES[n];
+  await driveTo(Math.min(n, 3));
+  revealPage(n); busy = false;
+}
+function setAria() { sceneCv.setAttribute("aria-label", "Ein kleiner Lieferroboter fährt von Haus zu Haus. " + TITLES[page]); }
+
+// Prüfung je Seite
+function checkPage(n) {
+  const sec = pages[n], data = new FormData($("#q"));
+  let first = null;
+  sec.querySelectorAll("fieldset[data-q]").forEach(fs => {
+    const q = fs.dataset.q;
+    let ok = fs.hidden || q === "geschlecht" || q === "unterschrift" || q === "video_ok" || !!data.get(q);
+    if (q === "roboter") ok = data.getAll("roboter").length > 0 || !!String(data.get("roboter_anderer") || "").trim();
+    if (q === "alter") { const a = Number(data.get("alter")); ok = Number.isInteger(a) && a >= 6 && a <= 110; }
+    if (q === "wunschtermin") ok = data.getAll("wunschtermin").length > 0;
+    if (q === "kontakt") ok = fs.hidden || !!String(data.get("kontakt") || "").trim();
+    fs.classList.toggle("missing", !ok);
+    if (!ok && !first) first = fs;
+  });
+  return first;
+}
+
+document.addEventListener("click", async e => {
+  const nx = e.target.closest("[data-next]"), bk = e.target.closest("[data-back]");
+  if (bk) { goPage(page - 1); return; }
+  if (!nx || busy) return;
+  const err = pages[page].querySelector(".err");
+  if (page === 0) {
+    id = cleanName($("#idField").value);
+    const msg = !nameOk(id) ? NAME_MSG : !$("#consent").checked ? "Bitte zuerst das Kästchen ankreuzen." : "";
+    $("#idSet").classList.toggle("missing", !nameOk(id));
+    $("#ok").classList.toggle("missing", !$("#consent").checked);
+    const f = checkPage(0);
+    if (msg || f) { err.textContent = msg || "Bitte beantworte noch die rot markierten Fragen."; (f && !msg ? f : $("#idSet")).scrollIntoView({ block:"center" }); return; }
+    err.textContent = ""; nx.disabled = true;
+    try {   // vorab prüfen, ob der Name frei ist; ohne Netz einfach weiter
+      const res = await api({ art:"frei", durchgang, id });
+      if (res.ok && !res.frei) { err.textContent = "Diesen Spitznamen hat schon jemand. Denk dir einen anderen aus."; $("#idSet").classList.add("missing"); $("#idSet").scrollIntoView({ block:"center" }); return; }
+    } catch (x) {}
+    finally { nx.disabled = false; }
+  } else {
+    const f = checkPage(page);
+    if (f) { err.textContent = "Bitte beantworte noch die rot markierten Fragen."; f.scrollIntoView({ block:"center" }); return; }
+    err.textContent = "";
+  }
+  goPage(page + 1);
+});
+
+// Eingaben: rote Markierung weg, Führerschein erst ab 16, „keine“/„heute“/„keiner“ schließen andere aus
+$("#q").addEventListener("input", e => {
+  const fs0 = e.target.closest("fieldset"); if (fs0) fs0.classList.remove("missing");
+  if (e.target.name === "alter") { const a = Number(e.target.value); $("#fsSet").hidden = !(a >= 16); }
+});
+$("#q").addEventListener("change", e => {
+  const fs = e.target.closest("fieldset"); if (fs) fs.classList.remove("missing");
+  if (e.target.name === "wunschtermin") {
+    const boxes = $$('input[name="wunschtermin"]'), solo = ["heute", "keiner"];
+    if (e.target.checked) boxes.forEach(b => { if (b !== e.target && (solo.includes(e.target.value) || solo.includes(b.value))) b.checked = false; });
+    $("#kontaktSet").hidden = !boxes.some(b => b.checked && !solo.includes(b.value));
+    return;
+  }
+  if (e.target.name !== "roboter") return;
+  const boxes = $$('input[name="roboter"]');
+  if (e.target.value === "keine" && e.target.checked) boxes.forEach(b => { if (b.value !== "keine") b.checked = false; });
+  else if (e.target.checked) boxes.forEach(b => { if (b.value === "keine") b.checked = false; });
+});
+$("#idField").addEventListener("input", () => $("#idSet").classList.remove("missing"));
+$("#consent").addEventListener("change", () => $("#ok").classList.remove("missing"));
+
+/* ---------- Unterschrift mit dem Finger ---------- */
+const sig = $("#sig"), sg = sig.getContext("2d");
+let drawing = false, inked = 0, last = null, sigReady = false;
+function clearSig() { sg.fillStyle = "#fff"; sg.fillRect(0, 0, sig.width, sig.height); sg.lineWidth = 5; sg.lineCap = "round"; sg.lineJoin = "round"; sg.strokeStyle = "#111"; inked = 0; $("#sigSet").classList.remove("missing"); }
+function initSig() { if (!sigReady) { sigReady = true; clearSig();
+  const pos = ev => { const r = sig.getBoundingClientRect(); return [(ev.clientX - r.left) * sig.width / r.width, (ev.clientY - r.top) * sig.height / r.height]; };
+  sig.addEventListener("pointerdown", ev => { drawing = true; $("#sigSet").classList.remove("missing"); last = pos(ev); sig.setPointerCapture(ev.pointerId); sg.beginPath(); sg.moveTo(last[0], last[1]); sg.lineTo(last[0] + .1, last[1]); sg.stroke(); ev.preventDefault(); });
+  sig.addEventListener("pointermove", ev => { if (!drawing) return; const p = pos(ev); sg.beginPath(); sg.moveTo(last[0], last[1]); sg.lineTo(p[0], p[1]); sg.stroke();
+    inked += Math.hypot(p[0] - last[0], p[1] - last[1]); last = p; ev.preventDefault(); });
+  ["pointerup", "pointercancel"].forEach(n => sig.addEventListener(n, () => { drawing = false; }));
+  $("#sigClear").onclick = clearSig; } }
+function sigData() {      // kleine PNG-Fassung
+  const t = document.createElement("canvas"); t.width = 400; t.height = 160; const x = t.getContext("2d");
+  x.fillStyle = "#fff"; x.fillRect(0, 0, 400, 160); x.drawImage(sig, 0, 0, 400, 160); return t.toDataURL("image/png");
+}
+
+/* ---------- Absenden ---------- */
+function doneText(r) { const today = String(r.wunschtermin || "").split("|").includes("heute"); $("#doneToday").hidden = !today; $("#doneLater").hidden = today; }
+$("#q").addEventListener("submit", e => {
+  e.preventDefault();
+  const err = pages[3].querySelector(".err"), data = new FormData($("#q"));
+  const f = checkPage(3), minor = !$("#sigSet").hidden;
+  let msg = f ? "Bitte beantworte noch die rot markierten Fragen." : "";
+  $("#videoSet").classList.toggle("missing", !$("#videoOk").checked);
+  if (!$("#videoOk").checked) msg = msg || "Ohne dein Einverständnis zur Videoaufnahme kannst du leider nicht mitmachen.";
+  if (minor && inked < 60) { $("#sigSet").classList.add("missing"); msg = msg || "Bitte lass eine erziehungsberechtigte Person unterschreiben."; }
+  if (msg) { err.textContent = msg; (f || (!$("#videoOk").checked ? $("#videoSet") : $("#sigSet"))).scrollIntoView({ block:"center" }); return; }
+  err.textContent = "";
+  const r = { art:"vorab", uid:(crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)),
+              id, durchgang, ort:ORT, zeit:new Date().toISOString(), zustimmung:"ja", video_ok:"ja" };
+  for (const k of new Set(data.keys())) r[k] = data.getAll(k).map(v => String(v).trim()).filter(Boolean).join("|");
+  if ($("#fsSet").hidden) r.fuehrerschein = "";
+  if ($("#kontaktSet").hidden) r.kontakt = "";
+  if (minor) r.unterschrift_png = sigData();
+  pending = r; store.set(r);
+  send();
+});
+
+async function send() {
+  $("#send").disabled = true; $("#retry").disabled = true; $("#sendNew").disabled = true;
+  try {
+    if (!WEBAPP_URL) throw new Error("keine Adresse");
+    const res = await api(pending);
+    if (!res.ok && res.error === "vergeben") { $("#takenName").textContent = pending.id; $("#newName").value = ""; showSection("taken"); return; }
+    if (!res.ok) throw new Error(res.error);
+    pending.gesendet = new Date().toISOString(); delete pending.unterschrift_png; store.set(pending);
+    $("#doneName").textContent = pending.id; doneText(pending); showSection("done");
+  } catch (err) { showSection("fail"); }
+  finally { $("#send").disabled = false; $("#retry").disabled = false; $("#sendNew").disabled = false; }
+}
+$("#retry").onclick = send;
+$("#sendNew").onclick = () => {
+  const n = cleanName($("#newName").value);
+  if (!nameOk(n)) { $("#errTaken").textContent = NAME_MSG; return; }
+  $("#errTaken").textContent = ""; pending.id = n; store.set(pending); send();
+};
+$("#other").onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.href = location.pathname + location.search; };
+
+// Schon gesendet oder noch offen auf diesem Handy?
+{
+  const saved = store.get();
+  if (saved) {
+    pending = saved; curStop = 3; sizeScene(); robotX = stopX(3); atHome = true; parcelT = 1;
+    if (saved.gesendet) { $("#doneName").textContent = saved.id; doneText(saved); showSection("done"); } else showSection("fail");
+  } else { revealPage(0); }
+}
+</script>
+</body>
+</html>
