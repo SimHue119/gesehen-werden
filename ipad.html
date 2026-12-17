@@ -53,6 +53,11 @@
   .chips button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
   table { width:100%; border-collapse:collapse; font-size:15px; }
   td, th { border-bottom:1px solid var(--line); padding:6px 4px; text-align:left; }
+  .pole { display:flex; justify-content:space-between; gap:24px; clear:both; font-size:16px; }
+  .pole span { flex:0 1 46%; }
+  .pole span:last-child { text-align:right; }
+  .opts.sieben { flex-wrap:nowrap; gap:6px; }
+  .opts.sieben label { flex:1 1 0; min-width:0; padding:10px 0; }
 </style>
 </head>
 <body>
@@ -167,7 +172,7 @@
 <form id="post" hidden novalidate>
   <h1>Wie war diese Begegnung?</h1>
   <p>Mit „System“ ist der Roboter gemeint, den du gerade erlebt hast. Es gibt kein Richtig oder Falsch.</p>
-  <fieldset><legend>Was hat der Roboter gerade gemacht, und was wollte er? (freiwillig)</legend>
+  <fieldset><legend>Was hat der Roboter gerade gemacht, was wollte er, und woran hast du das gemerkt? (freiwillig)</legend>
     <textarea name="offen" aria-label="Freie Antwort"></textarea>
   </fieldset>
   <div id="items"></div>
@@ -196,9 +201,15 @@ const ITEMS = [
   ["tia07", "Das System reagiert unvorhersehbar."],
   ["tia09", "Ich vertraue dem System."],
   ["tia11", "Ich konnte nachvollziehen, warum etwas passiert ist."],
-  ["tia14", "Ich kann mich auf das System verlassen."],
   ["tia16", "Zu erkennen, was das System als Nächstes macht, ist schwer."],
   ["bemerkt", "Der Roboter hat mich bemerkt."]
+];
+// Zwei Aussagenpaare aus dem INTUI (Ullrich & Diefenbach), G_01 und G_02, 7 Stufen, Satzanfang angepasst.
+// Intuitiv ist bei intui_g01 die 7, bei intui_g02 die 1 (beim Auswerten umpolen).
+const STAMM = "Als mir der Roboter entgegenkam …";
+const PAARE = [
+  ["intui_g01", "… handelte ich überlegt", "… handelte ich spontan"],
+  ["intui_g02", "… handelte ich unbewusst, ohne lange über die einzelnen Schritte nachzudenken", "… führte ich bewusst einen Schritt nach dem anderen aus"]
 ];
 const SCALE = [["1","Stimme gar nicht zu"],["2","Stimme eher nicht zu"],["3","Stimme weder zu noch nicht zu"],["4","Stimme eher zu"],["5","Stimme voll zu"],["kA","Keine Angabe"]];
 // Ausbalancierte Reihenfolge (lateinisches Quadrat); Zeile = (Personennummer − 1) mod 4
@@ -206,7 +217,7 @@ const ORDER = [["S0","S1","S3","S2"],["S1","S2","S0","S3"],["S2","S3","S1","S0"]
 const NAMES = { S0:"Weiterfahren", S1:"Bemerken", S2:"Ausweichen, passive Neigung", S3:"Ausweichen, aktive Neigung" };
 const TASKS = [["vortritt","Vortritt lassen"],["richtung","Ausweichseite zeigen"],["bemerkt","Bemerken zeigen"],["frei","Andere"]];
 const ERK = [["ganz","ganz erkannt"],["teilweise","teilweise"],["nicht","nicht erkannt"]];
-const COLS_F = ["uid","id","durchgang","reihe","fahrt","bedingung","plan","video","notiz","start","ende","offen", ...ITEMS.map(i => i[0]), "gesendet"];
+const COLS_F = ["uid","id","durchgang","reihe","fahrt","bedingung","plan","video","notiz","start","ende","offen", ...ITEMS.map(i => i[0]), ...PAARE.map(p => p[0]), "gesendet"];
 const COLS_3 = ["uid","durchgang","gruppe","aufgabe_nr","aufgabe","steuert","begegnet","video","erkannt","deutung","erklaerung","notiz","zeit","gesendet"];
 const LS = { set:"gw_settings", rec:"gw_records", ppl:"gw_people" };
 
@@ -373,7 +384,10 @@ $("#cancelPost").onclick = () => show("setup");
 $("#items").innerHTML = ITEMS.map(([k, text]) =>
   `<fieldset data-q="${k}"><legend>${text}</legend><div class="opts">` +
   SCALE.map(([v, l]) => `<label><input type="radio" name="${k}" value="${v}">${l}</label>`).join("") +
-  `</div></fieldset>`).join("");
+  `</div></fieldset>`).join("") + PAARE.map(([k, links, rechts]) =>
+  `<fieldset data-q="${k}"><legend>${STAMM}</legend><div class="pole"><span>${links}</span><span>${rechts}</span></div><div class="opts sieben">` +
+  [1,2,3,4,5,6,7].map(v => `<label><input type="radio" name="${k}" value="${v}" aria-label="Stufe ${v} von 7">${v}</label>`).join("") +
+  `</div><div class="opts"><label><input type="radio" name="${k}" value="kA">Keine Angabe</label></div></fieldset>`).join("");
 
 let lastKind = "";
 $("#post").addEventListener("change", e => { const fs = e.target.closest("fieldset"); if (fs) fs.classList.remove("missing"); });
@@ -390,7 +404,7 @@ $("#post").addEventListener("submit", e => {
   const r = { art:"fahrt", uid:uid(), id:cur, durchgang:DG(), reihe:String(reihe(cur)), fahrt:$("#ride").value, bedingung:$("#cond").value,
               plan:planned(), video:$("#video").value.trim(), notiz:$("#notiz").value.trim(), start:started, ende:nowIso(),
               offen:String(data.get("offen") || "").trim() };
-  ITEMS.forEach(([k]) => r[k] = data.get(k));
+  [...ITEMS, ...PAARE].forEach(([k]) => r[k] = data.get(k));
   addRec(r); lastKind = "fahrt"; sync();
   show("done");
 });
