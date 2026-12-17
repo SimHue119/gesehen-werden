@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- Umfrage zu Lieferrobotern und autonomen Systemen (Bachelorarbeit „Gesehen werden“), Handy-Fragebogen.
      KI-unterstützt erstellt mit Claude (Anthropic), 16.12.2026. Entwurf.
-     Drei Fragenseiten, danach die Gewinnseite mit Termin, Einverständnis zur Videoaufnahme und (unter 18) Unterschrift.
+     Drei Fragenseiten, danach eine Dankeseite (Workshop: Ja/Nein) und bei „Ja“ eine Seite mit Termin, Einverständnis zur Videoaufnahme und (unter 18) Unterschrift.
      Fragen „vorsicht“ und „vertrauen_neu“: eigene Fragen zur Grundhaltung gegenüber neuer Technik (angelehnt an TiA-Items 5 und 12, nicht wortgleich).
      Frage „tia18“: TiA-Item 18, deutsche Fassung (M. Körber, TU München), mit Erklärung „automatisierte Systeme“.
      Technikaffinität: ATI-S, deutsche Kurzskala (Wessel, Attig, Franke 2019; ati-scale.org, Fassung 2022-02-25).
@@ -52,13 +52,8 @@
   .nav { display:flex; gap:10px; }
   .nav button.sec { flex:0 0 38%; }
 
-  /* Gewinnbild */
-  #prize { position:relative; margin:6px auto 0; line-height:0; }
-  #prizeCv { image-rendering:pixelated; image-rendering:crisp-edges; display:block; }
-  #ticket { position:absolute; left:13%; top:33%; width:74%; height:34%; display:flex; align-items:center; justify-content:center;
-            text-align:center; line-height:1.2; font-weight:800; font-size:clamp(14px,4.3vw,19px); color:#2a2112; background:#fffdf1;
-            border:3px dashed #d49a1c; border-radius:6px; transform:rotate(-2deg); padding:2px 6px; box-shadow:0 2px 0 rgba(0,0,0,.18); }
-  #ticket small { display:block; font-weight:600; font-size:.62em; color:#6b5a2e; margin-top:3px; }
+  /* Dankeseite */
+  .thanks { border:4px solid #d32f2f; border-radius:16px; background:#fff; padding:6px 18px 18px; margin-top:14px; }
   #sigWrap { background:#fff; border:2px dashed var(--line); border-radius:10px; touch-action:none; line-height:0; }
   #sig { width:100%; height:160px; touch-action:none; display:block; }
   @media (prefers-reduced-motion: reduce) { .pg { animation:none; } }
@@ -70,12 +65,12 @@
 <div id="stage"><canvas id="scene" role="img" aria-label="Ein kleiner Lieferroboter fährt durch einen Park."></canvas></div>
 <p id="step" aria-live="polite"></p>
 
-<!-- Fragen in drei Seiten, danach die Gewinnseite -->
+<!-- Fragen in drei Seiten, danach Dankeseite und Terminseite -->
 <form id="q" novalidate>
 
   <section class="pg" data-pg="0">
     <h1>Umfrage zu Lieferrobotern und autonomen Systemen</h1>
-    <p>Beantworte ein paar kurze Fragen und bring den kleinen Lieferroboter durch den Park nach Hause. Dann hast du einen Platz im Workshop gewonnen. Das dauert etwa 3 Minuten.</p>
+    <p>Beantworte ein paar kurze Fragen und bring den kleinen Lieferroboter durch den Park nach Hause. Das dauert etwa 3 Minuten.</p>
     <p class="mut">Dein echter Name steht nirgends. Es gibt kein Richtig oder Falsch. <span id="ortHint"></span></p>
 
     <fieldset id="idSet">
@@ -215,14 +210,20 @@
     <div class="nav"><button type="button" class="sec" data-back>Zurück</button><button type="button" data-next>Ins Ziel fahren</button></div>
   </section>
 
-  <!-- Gewinnseite -->
+  <!-- Dankeseite -->
   <section class="pg" data-pg="3" hidden>
-    <h1>Geschafft! Der Roboter ist da.</h1>
-    <div id="prize">
-      <canvas id="prizeCv" role="img" aria-label="Ein Lieferroboter mit geöffnetem Deckel. Darin liegt ein Gewinnzettel."></canvas>
-      <div id="ticket"><div>Du hast einen Platz im Workshop gewonnen!<small>Jetzt nur noch den Termin aussuchen.</small></div></div>
+    <div class="thanks">
+      <h1>Vielen Dank für deine Teilnahme an der Umfrage!</h1>
+      <p>Ich würde mich freuen, wenn du auch beim Workshop mitmachst.</p>
+      <button type="button" data-next id="yes">Ja, gerne</button>
+      <button type="button" class="sec" id="no">Nein, danke</button>
+      <p class="err" id="errNo" role="alert"></p>
     </div>
+  </section>
 
+  <!-- Termin, Videoeinverständnis, Unterschrift -->
+  <section class="pg" data-pg="4" hidden>
+    <h1>Schön, dass du dabei bist!</h1>
     <h2>Wann kannst du kommen?</h2>
     <fieldset data-q="wunschtermin"><legend>An welchen Tagen könntest du zum Workshop kommen? (mehrere möglich)</legend>
       <div class="opts">
@@ -253,8 +254,9 @@
 
 <!-- Ende -->
 <section id="done" hidden>
-  <h1>Danke, du bist dabei!</h1>
+  <h1 id="doneTitle">Danke, du bist dabei!</h1>
   <p>Dein Spitzname: <span class="idbox" id="doneName"></span></p>
+  <p id="doneNo" hidden>Schön, dass du bei der Umfrage mitgemacht hast. Du musst nichts weiter tun.</p>
   <p id="doneToday">Warte jetzt, bis du aufgerufen wirst. Erzähl den anderen bitte nichts über die Fragen.</p>
   <p id="doneLater" hidden>Ich melde mich, sobald ein Termin feststeht. Merk dir deinen Spitznamen, und erzähl bitte niemandem von den Fragen.</p>
   <button type="button" class="sec" id="other" style="margin-top:40px">Andere Person an diesem Handy</button>
@@ -328,7 +330,7 @@ const TAGE = { Stuttgart: ["2026-12-24", "2027-01-05"], Berlin: ["2027-01-06", "
 $("#ortHint").textContent = "Workshop in " + ORT + ".";
 
 /* ======================================================================
-   Pixelgrafik: Lieferroboter unterwegs (oben) und Gewinnbild
+   Pixelgrafik: Lieferroboter im Park (oben)
    ====================================================================== */
 const REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const C = { out:"#1b2330", white:"#f4f6f9", shade:"#c3cbd6", lid:"#e3e8ee", lidHi:"#ffffff", blue:"#1f4fd1", mast:"#4a5260",
@@ -338,7 +340,7 @@ const C = { out:"#1b2330", white:"#f4f6f9", shade:"#c3cbd6", lid:"#e3e8ee", lidH
 const SCALE_PX = 4, LH = 46, ROAD_LINE = 41;     // ROAD_LINE: unterste Radzeile; die gestrichelte Linie liegt direkt darunter
 const sceneCv = $("#scene"), sctx = sceneCv.getContext("2d");
 let LW = 96, bg = null, curStop = 0;
-const STOPS = [0.28, 0.42, 0.54, 0.66];       // Halte des Roboters (Anteil der Breite), von links nach rechts: Lager, Park, Park, vor dem Haus
+const STOPS = [0.35, 0.46, 0.55, 0.63];       // Halte des Roboters (Anteil der Breite), von links nach rechts: Lager, Park, Park, vor dem Haus
 const SHED_X = 0.12, HOUSE_X = 0.88;
 const stopX = i => Math.round(LW * STOPS[i]);
 let robotX = 0, anim = null, atHome = false, parcelT = 0;
@@ -350,39 +352,46 @@ function RR(c, x, y, w, h, fill, out) {
   R(c, x + 2, y + 1, w - 4, h - 2, fill); R(c, x + 1, y + 2, w - 2, h - 4, fill);
 }
 
-/* Räder: Reifen, Nabe und ein umlaufender Punkt, damit es sich dreht */
-const ORBIT = [[0,-2],[-2,-2],[-2,0],[-2,2],[0,2],[2,2],[2,0],[2,-2]];
+/* Räder: dunkler Reifen, Felgenring in Blau, Nabe und ein umlaufender heller Punkt, damit es sich dreht */
+const ORBIT = [[0,-3],[2,-2],[3,0],[2,2],[0,3],[-2,2],[-3,0],[-2,-2]];      // im Uhrzeigersinn: Roboter fährt nach rechts
 function wheel(c, cx, cy, phase) {
-  const rows = [[-1,1],[-2,2],[-3,3],[-3,3],[-3,3],[-2,2],[-1,1]];
-  rows.forEach((r, i) => R(c, cx + r[0], cy - 3 + i, r[1] - r[0] + 1, 1, C.tyre));
+  [3, 5, 7, 9, 9, 9, 7, 5, 3].forEach((w, i) => R(c, cx - (w - 1) / 2, cy - 4 + i, w, 1, C.tyre));
+  ORBIT.forEach(o => R(c, cx + o[0], cy + o[1], 1, 1, C.blue));
   R(c, cx - 1, cy - 1, 3, 3, C.hub); R(c, cx, cy, 1, 1, C.tyre);
   const o = ORBIT[phase % 8]; R(c, cx + o[0], cy + o[1], 1, 1, C.mark);
 }
 function farWheel(c, cx, cy, phase) {
-  R(c, cx - 1, cy - 2, 3, 5, C.far); R(c, cx - 2, cy - 1, 5, 3, C.far);
-  if (phase % 2) R(c, cx, cy - 1, 1, 1, "#5b626c"); else R(c, cx - 1, cy, 1, 1, "#5b626c");
+  [3, 5, 7, 7, 7, 5, 3].forEach((w, i) => R(c, cx - (w - 1) / 2, cy - 3 + i, w, 1, C.far));
+  R(c, cx - 1 + (phase % 2), cy - 1 + ((phase >> 1) % 2), 1, 1, "#69707b");
 }
-/* Sprite 24 breit, gezeichnet nach links schauend und beim Fahren nach rechts gespiegelt.
-   (cx, base) = Mitte, unterste Radzeile */
+/* Sprite 30 breit, schaut nach rechts: weißer Kuppeldeckel, dunkles Band, weißer Aufbau mit Sensorfenster vorn,
+   dunkles Fahrwerk, zwei Achsen (vier Räder), Mast mit Fahne. (cx, base) = Mitte, unterste Radzeile */
 function robot(c, cx, base, t) {
-  const ox = Math.round(cx) - 12, oy = base - 23;
+  const ox = Math.round(cx) - 15, oy = base - 23;
   const fr = REDUCED ? 0 : Math.floor(t / 85);
   const bob = REDUCED ? 0 : (Math.floor(t / 120) % 6 < 3 ? 0 : -1);
   const b = oy + bob;
-  c.save(); c.translate(2 * Math.round(cx), 0); c.scale(-1, 1);
-  farWheel(c, ox + 8, oy + 20, fr); farWheel(c, ox + 18, oy + 20, fr);
-  R(c, ox + 18, b - 4, 1, 10, C.mast);                                            // Mast und Fahne
+  farWheel(c, ox + 10, oy + 19, fr); farWheel(c, ox + 26, oy + 19, fr);
+  R(c, ox + 3, b + 15, 24, 6, C.out); R(c, ox + 4, b + 16, 22, 4, "#3a3f47");                 // Fahrwerk
+  R(c, ox + 1, b + 8, 28, 9, C.out); R(c, ox, b + 9, 30, 7, C.out);                              // Aufbau, Umriss
+  R(c, ox + 1, b + 9, 28, 6, C.white); R(c, ox + 1, b + 14, 28, 1, C.shade);                    // Aufbau, weiß
+  R(c, ox + 1, b + 8, 28, 1, "#2b2f36");                                                         // dunkles Band
+  R(c, ox + 22, b + 10, 6, 4, "#20252d"); R(c, ox + 23, b + 11, 2, 1, "#5d7391"); R(c, ox + 22, b + 10, 1, 4, "#0e1218");   // Sensorfenster
+  R(c, ox + 1, b + 10, 1, 2, "#e2412f");                                                         // Rücklicht
+  R(c, ox + 29, b + 13, 1, 2, C.yel); R(c, ox + 28, b + 13, 1, 2, "#fff3a0");                    // Scheinwerfer
+  R(c, ox + 4, b + 11, 13, 1, "#dfe4ea"); R(c, ox + 4, b + 13, 8, 1, "#dfe4ea");                 // Fläche für Aufschrift
+  // Kuppeldeckel
+  [[3, 8, 21], [4, 6, 23], [5, 4, 25], [6, 3, 26], [7, 2, 27]].forEach(([y, x0, x1], i) => {
+    R(c, ox + x0, b + y, x1 - x0 + 1, 1, C.out);
+    if (y > 3) R(c, ox + x0 + 1, b + y, x1 - x0 - 1, 1, y === 7 ? C.shade : C.white);
+  });
+  R(c, ox + 9, b + 4, 8, 1, C.lidHi);
+  // Mast und Fahne (weht nach hinten, also nach links)
   const fy = (Math.floor(t / 260) % 2 && !REDUCED) ? 1 : 0;
-  R(c, ox + 19, b - 4 + fy, 5, 4, C.flag); R(c, ox + 19, b + fy, 4, 1, C.flagDk); R(c, ox + 23, b - 3 + fy, 1, 2, C.flagDk);
-  RR(c, ox + 1, b + 9, 22, 10, C.white, C.out);                                   // Körper
-  R(c, ox + 2, b + 15, 20, 3, C.shade);
-  R(c, ox + 5, b + 14, 17, 2, C.blue);
-  R(c, ox + 4, b + 11, 5, 2, C.out); R(c, ox + 5, b + 11, 1, 1, "#7fd0ff");       // Kamera
-  R(c, ox + 2, b + 13, 1, 2, C.yel);                                              // Licht
-  RR(c, ox + 3, b + 5, 18, 6, C.lid, C.out);                                      // Deckel
-  R(c, ox + 5, b + 6, 9, 1, C.lidHi); R(c, ox + 10, b + 4, 5, 1, C.out);
-  wheel(c, ox + 6, oy + 20, fr); wheel(c, ox + 19, oy + 20, fr);
-  c.restore();
+  R(c, ox + 19, b - 8, 1, 12, C.mast);
+  [[4,-9],[6,-8],[7,-7],[7,-6]].forEach(([w, y]) => R(c, ox + 19 - w, b + y + fy, w, 1, C.flag));
+  R(c, ox + 18, b - 9 + fy, 1, 4, "#ffc069"); R(c, ox + 13, b - 5 + fy, 6, 1, C.flagDk);
+  wheel(c, ox + 6, oy + 19, fr); wheel(c, ox + 23, oy + 19, fr);                                 // vordere Räder
 }
 
 /* Park: alles wird einmal in ein Hintergrundbild gezeichnet */
@@ -466,61 +475,10 @@ function driveTo(i) {
 sizeScene(); requestAnimationFrame(loop);
 addEventListener("resize", () => { sizeScene(); });
 
-/* Gewinnbild: Roboter mit offenem Deckel, schräg von oben */
-const pcv = $("#prizeCv"), pctx = pcv.getContext("2d");
-const PW = 96, PH = 84;
-let confetti = [];
-function sizePrize() {
-  const cw = Math.min($("#q").clientWidth || 360, 480), s = Math.max(2, Math.min(5, Math.floor(cw / PW)));
-  pcv.width = PW; pcv.height = PH; pcv.style.width = PW * s + "px"; pcv.style.height = PH * s + "px";
-  $("#prize").style.width = PW * s + "px";
-  if (!confetti.length) { let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-    const cols = ["#ff7a00", "#1f4fd1", "#e2412f", "#2f9a4e", "#f2c200"];
-    for (let i = 0; i < 26; i++) confetti.push({ x: Math.floor(rnd() * PW), y: Math.floor(rnd() * 56), c: cols[i % 5], p: i % 4 }); }
-}
-function drawPrize(t) {
-  const c = pctx; c.clearRect(0, 0, PW, PH);
-  confetti.forEach(k => { if (k.y > 14 && k.x > 6 && k.x < 90 && k.y < 60) return; if (Math.floor(t / 400 + k.p) % 4 === 0) return; R(c, k.x, k.y, 2, 2, k.c); });
-  // Fahne am Mast hinten rechts
-  R(c, 85, 3, 1, 16, C.mast); const fy = Math.floor(t / 260) % 2; R(c, 86, 2 + fy, 7, 5, C.flag); R(c, 86, 6 + fy, 6, 1, C.flagDk);
-  // Deckel, aufgeklappt (Innenseite zu sehen)
-  const lid = [[1, 22, 74], [2, 20, 76], [3, 19, 77], [4, 18, 78], [5, 17, 79], [6, 17, 79], [7, 16, 80], [8, 16, 80], [9, 15, 81], [10, 15, 81], [11, 14, 82], [12, 14, 82], [13, 14, 82]];
-  lid.forEach(([y, a, b]) => R(c, a, y, b - a + 1, 1, C.out));
-  lid.forEach(([y, a, b]) => { if (y > 1 && y < 13) R(c, a + 1, y, b - a - 1, 1, y % 3 === 0 ? "#cdd4de" : C.lid); });
-  R(c, 28, 4, 40, 1, C.lidHi); R(c, 20, 9, 56, 2, C.blue);
-  // Rand der Öffnung (weiß), dann Innenraum
-  for (let y = 14; y <= 58; y++) {
-    const u = (y - 14) / 44, xl = Math.round(15 - 10 * u), xr = Math.round(81 + 10 * u);
-    R(c, xl, y, xr - xl + 1, 1, y < 17 || y > 55 ? C.out : C.white);
-    R(c, xl, y, 1, 1, C.out); R(c, xr, y, 1, 1, C.out);
-  }
-  for (let y = 17; y <= 55; y++) {
-    const u = (y - 14) / 44, xl = Math.round(15 - 10 * u) + 3, xr = Math.round(81 + 10 * u) - 3;
-    let col;
-    if (y < 26) col = y < 20 ? "#2f3d57" : "#3d4d6b";                       // Rückwand
-    else { const g = (y - 26) / 29; col = g < .25 ? "#ffe9a0" : g < .6 ? "#fff1be" : "#fff8db"; }   // erleuchteter Boden
-    R(c, xl, y, xr - xl + 1, 1, col);
-  }
-  // Boden-Linien
-  for (let y = 30; y < 55; y += 6) { const u = (y - 14) / 44, xl = Math.round(15 - 10 * u) + 3, xr = Math.round(81 + 10 * u) - 3; R(c, xl, y, xr - xl + 1, 1, "#f2dc92"); }
-  // Vorderseite
-  RR(c, 5, 56, 86, 16, C.white, C.out);
-  R(c, 6, 68, 84, 3, C.shade); R(c, 8, 62, 80, 2, C.blue);
-  R(c, 9, 59, 4, 3, C.yel); R(c, 83, 59, 4, 3, C.yel); R(c, 36, 58, 24, 3, C.out); R(c, 40, 59, 3, 1, "#7fd0ff");
-  // hintere Räder (zu sehen links und rechts) und vordere
-  R(c, 2, 62, 6, 8, C.far); R(c, 88, 62, 6, 8, C.far);
-  const ph = REDUCED ? 0 : Math.floor(t / 85);
-  [[16, 72], [80, 72]].forEach(([cx, cy]) => { R(c, cx - 4, cy - 5, 9, 11, C.tyre); R(c, cx - 5, cy - 3, 11, 7, C.tyre); R(c, cx - 2, cy - 2, 5, 5, C.hub); R(c, cx, cy, 1, 1, C.tyre);
-    const o = ORBIT[ph % 8]; R(c, cx + o[0] * 2, cy + o[1] * 2, 1, 1, C.mark); });
-  R(c, 10, 80, 76, 2, "rgba(0,0,0,.14)");
-}
-let prizeOn = false;
-(function pl() { if (prizeOn) drawPrize(performance.now() - t0); requestAnimationFrame(pl); })();
-
 /* ======================================================================
    Seiten
    ====================================================================== */
-const TITLES = ["Seite 1 von 3 · Über dich", "Seite 2 von 3 · Unterwegs und Technik", "Seite 3 von 3 · Roboter und neue Technik", ""];
+const TITLES = ["Seite 1 von 3 · Über dich", "Seite 2 von 3 · Unterwegs und Technik", "Seite 3 von 3 · Roboter und neue Technik", "", ""];
 let page = 0, id = "", pending = null;
 const pages = $$(".pg");
 const alterNow = () => Number(new FormData($("#q")).get("alter"));
@@ -533,7 +491,7 @@ function revealPage(n) {
   pages.forEach((p, i) => p.hidden = i !== n);
   page = n; $("#step").textContent = TITLES[n];
   if (n === 1) $("#fsSet").hidden = !(alterNow() >= 16);
-  if (n === 3) { $("#sigSet").hidden = !(alterNow() < 18); sizePrize(); prizeOn = true; initSig(); } else prizeOn = false;
+  if (n === 4) { $("#sigSet").hidden = !(alterNow() < 18); initSig(); }
   window.scrollTo(0, 0);
 }
 function goPage(n) { revealPage(n); driveTo(Math.min(n, 3)); }
@@ -628,21 +586,36 @@ function sigData() {      // kleine PNG-Fassung
 }
 
 /* ---------- Absenden ---------- */
-function doneText(r) { const today = String(r.wunschtermin || "").split("|").includes("heute"); $("#doneToday").hidden = !today; $("#doneLater").hidden = today; }
+function doneText(r) {
+  const no = r.workshop === "nein", today = String(r.wunschtermin || "").split("|").includes("heute");
+  $("#doneNo").hidden = !no; $("#doneToday").hidden = no || !today; $("#doneLater").hidden = no || today;
+  $("#doneTitle").textContent = no ? "Danke fürs Mitmachen!" : "Danke, du bist dabei!";
+}
+function baseRecord(data) {
+  const r = { art:"vorab", uid:(crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)),
+              id, durchgang, ort:ORT, zeit:new Date().toISOString(), zustimmung:"ja" };
+  for (const k of new Set(data.keys())) r[k] = data.getAll(k).map(v => String(v).trim()).filter(Boolean).join("|");
+  if ($("#fsSet").hidden) r.fuehrerschein = "";
+  return r;
+}
+// „Nein, danke“: Antworten senden, ohne Termin, Video und Unterschrift
+$("#no").onclick = () => {
+  const r = baseRecord(new FormData($("#q")));
+  r.workshop = "nein"; r.wunschtermin = ""; r.kontakt = "";
+  pending = r; store.set(r); send();
+};
 $("#q").addEventListener("submit", e => {
   e.preventDefault();
-  const err = pages[3].querySelector(".err"), data = new FormData($("#q"));
-  const f = checkPage(3), minor = !$("#sigSet").hidden;
+  const err = pages[4].querySelector(".err"), data = new FormData($("#q"));
+  const f = checkPage(4), minor = !$("#sigSet").hidden;
   let msg = f ? "Bitte beantworte noch die rot markierten Fragen." : "";
   $("#videoSet").classList.toggle("missing", !$("#videoOk").checked);
   if (!$("#videoOk").checked) msg = msg || "Ohne dein Einverständnis zur Videoaufnahme kannst du leider nicht mitmachen.";
   if (minor && inked < 60) { $("#sigSet").classList.add("missing"); msg = msg || "Bitte lass eine erziehungsberechtigte Person unterschreiben."; }
   if (msg) { err.textContent = msg; (f || (!$("#videoOk").checked ? $("#videoSet") : $("#sigSet"))).scrollIntoView({ block:"center" }); return; }
   err.textContent = "";
-  const r = { art:"vorab", uid:(crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)),
-              id, durchgang, ort:ORT, zeit:new Date().toISOString(), zustimmung:"ja", video_ok:"ja" };
-  for (const k of new Set(data.keys())) r[k] = data.getAll(k).map(v => String(v).trim()).filter(Boolean).join("|");
-  if ($("#fsSet").hidden) r.fuehrerschein = "";
+  const r = baseRecord(data);
+  r.workshop = "ja"; r.video_ok = "ja";
   if ($("#kontaktSet").hidden) r.kontakt = "";
   if (minor) r.unterschrift_png = sigData();
   pending = r; store.set(r);
@@ -650,7 +623,7 @@ $("#q").addEventListener("submit", e => {
 });
 
 async function send() {
-  $("#send").disabled = true; $("#retry").disabled = true; $("#sendNew").disabled = true;
+  $("#send").disabled = true; $("#yes").disabled = true; $("#no").disabled = true; $("#retry").disabled = true; $("#sendNew").disabled = true;
   try {
     if (!WEBAPP_URL) throw new Error("keine Adresse");
     const res = await api(pending);
@@ -659,7 +632,7 @@ async function send() {
     pending.gesendet = new Date().toISOString(); delete pending.unterschrift_png; store.set(pending);
     $("#doneName").textContent = pending.id; doneText(pending); showSection("done");
   } catch (err) { showSection("fail"); }
-  finally { $("#send").disabled = false; $("#retry").disabled = false; $("#sendNew").disabled = false; }
+  finally { $("#send").disabled = false; $("#yes").disabled = false; $("#no").disabled = false; $("#retry").disabled = false; $("#sendNew").disabled = false; }
 }
 $("#retry").onclick = send;
 $("#sendNew").onclick = () => {
